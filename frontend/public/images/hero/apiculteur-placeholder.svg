@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900" role="img" aria-labelledby="title desc">
+  <title id="title">Illustration d'un apiculteur au rucher (placeholder)</title>
+  <desc id="desc">Image temporaire en attendant une photographie officielle de l'association fournie avec autorisation de publication.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FBF2E1" />
+      <stop offset="100%" stop-color="#F3DFB4" />
+    </linearGradient>
+    <radialGradient id="glow" cx="55%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#E7C687" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#E7C687" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="800" height="900" fill="url(#sky)" />
+  <circle cx="440" cy="320" r="320" fill="url(#glow)" />
+  <!-- Silhouette apiculteur stylisée -->
+  <g fill="#294638" opacity="0.88">
+    <ellipse cx="400" cy="230" rx="86" ry="96" />
+    <rect x="330" y="300" width="140" height="310" rx="46" />
+    <rect x="300" y="360" width="60" height="200" rx="28" transform="rotate(-8 330 360)" />
+    <rect x="430" y="350" width="60" height="210" rx="28" transform="rotate(14 460 350)" />
+    <rect x="355" y="590" width="42" height="190" rx="18" />
+    <rect x="410" y="590" width="42" height="190" rx="18" />
+  </g>
+  <!-- Voile apiculteur -->
+  <ellipse cx="400" cy="205" rx="98" ry="108" fill="none" stroke="#C58B2B" stroke-width="4" opacity="0.6" />
+  <!-- Cadre tenu dans les mains -->
+  <g stroke="#C58B2B" stroke-width="6" fill="none" opacity="0.85">
+    <rect x="470" y="430" width="150" height="110" rx="4" />
+    <line x1="470" y1="460" x2="620" y2="460" />
+    <line x1="470" y1="490" x2="620" y2="490" />
+    <line x1="510" y1="430" x2="510" y2="540" />
+    <line x1="560" y1="430" x2="560" y2="540" />
+  </g>
+  <!-- Abeilles stylisées -->
+  <g fill="#C58B2B" opacity="0.8">
+    <circle cx="600" cy="360" r="6" />
+    <circle cx="630" cy="400" r="5" />
+    <circle cx="580" cy="420" r="4" />
+    <circle cx="200" cy="200" r="5" />
+    <circle cx="160" cy="260" r="4" />
+  </g>
+</svg>

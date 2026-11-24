@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-primary: theme('colors.honey.500');
+    --color-primary-dark: theme('colors.honey.600');
+    --color-secondary: theme('colors.forest.500');
+    --color-text: theme('colors.ink.DEFAULT');
+    --color-text-muted: theme('colors.ink.muted');
+    --color-background: theme('colors.cream.100');
+    --color-surface: theme('colors.cream.200');
+  }
+
+  html {
+    @apply scroll-smooth;
+  }
+
+  body {
+    @apply bg-cream-100 text-ink font-sans antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-display font-semibold leading-tight tracking-tight text-ink;
+  }
+
+  a {
+    @apply transition-colors duration-250;
+  }
+
+  *:focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-honey-600;
+  }
+
+  ::selection {
+    @apply bg-honey-200 text-ink;
+  }
+
+  /* Respect des préférences utilisateur pour les animations */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .container-main {
+    @apply mx-auto max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  /* ─── Mise en valeur éditoriale ────────────────────────────────────── */
+  .text-highlight {
+    @apply text-honey-600;
+  }
+
+  /* ─── Motif hexagonal subtil pour les sections ─────────────────────── */
+  .bg-hex-pattern {
+    background-image: theme('backgroundImage.hexagons');
+    background-repeat: repeat;
+  }
+
+  /* ─── Titres de page / section réutilisés hors composants ──────────── */
+  .page-title {
+    @apply font-display text-4xl font-semibold text-ink sm:text-5xl;
+  }
+
+  .section-title {
+    @apply font-display text-3xl font-semibold text-ink sm:text-4xl;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.2em] text-honey-600;
+  }
+
+  /* ─── Lien de saut au contenu (accessibilité clavier) ──────────────── */
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100]
+           focus:rounded-pill focus:bg-forest-500 focus:px-5 focus:py-3 focus:text-sm
+           focus:font-medium focus:text-white focus:shadow-lifted;
+  }
+}
+

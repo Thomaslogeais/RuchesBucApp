@@ -1,0 +1,107 @@
+import { Link } from 'react-router-dom';
+import { Mail, MapPin, Lock } from 'lucide-react';
+import { ASSOCIATION_INFO } from '@/data/association';
+import { FOOTER_NAV_LINKS, FOOTER_LEGAL_LINKS } from '@/data/navigation';
+import { PUBLIC_PARTNERS } from '@/data/partners';
+import { Container } from '@/components/ui/Container';
+import { Logo } from './Logo';
+
+export function Footer() {
+  const currentYear = new Date().getFullYear();
+
+  return (
+    <footer className="bg-forest-700 text-cream-100">
+      <Container className="py-14">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Identité */}
+          <div className="lg:col-span-1">
+            <Logo variant="dark" className="mb-3" />
+            <p className="text-sm leading-relaxed text-cream-100/70">
+              {ASSOCIATION_INFO.legalForm} dédiée à l&apos;apiculture de loisir à Buc (Yvelines).
+            </p>
+            <p className="mt-3 text-xs text-cream-100/50">N° NAPI : {ASSOCIATION_INFO.napiNumber}</p>
+            <p className="text-xs text-cream-100/50">
+              Affiliée : {ASSOCIATION_INFO.affiliations.join(' & ')}
+            </p>
+          </div>
+
+          {/* Navigation secondaire */}
+          <div>
+            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-white">Le site</h3>
+            <ul className="space-y-2.5 text-sm">
+              {FOOTER_NAV_LINKS.map((link) => (
+                <li key={link.path}>
+                  <Link
+                    to={link.path}
+                    className="inline-flex items-center gap-1.5 text-cream-100/70 transition-colors hover:text-honey-400"
+                  >
+                    {link.path === '/adherents' && <Lock size={12} aria-hidden="true" />}
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Contact */}
+          <div>
+            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-white">Contact</h3>
+            <ul className="space-y-2.5 text-sm text-cream-100/70">
+              <li className="flex items-center gap-2">
+                <MapPin size={14} className="shrink-0 text-honey-500" aria-hidden="true" />
+                <span>
+                  {ASSOCIATION_INFO.address.city} {ASSOCIATION_INFO.address.postalCode},{' '}
+                  {ASSOCIATION_INFO.address.department}
+                </span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Mail size={14} className="shrink-0 text-honey-500" aria-hidden="true" />
+                <a
+                  href={`mailto:${ASSOCIATION_INFO.email}`}
+                  className="transition-colors hover:text-honey-400"
+                >
+                  {ASSOCIATION_INFO.email}
+                </a>
+              </li>
+            </ul>
+
+            <h3 className="mb-3 mt-6 text-sm font-semibold uppercase tracking-wide text-white">
+              Informations légales
+            </h3>
+            <ul className="space-y-2.5 text-sm">
+              {FOOTER_LEGAL_LINKS.map((link) => (
+                <li key={link.path}>
+                  <Link to={link.path} className="text-cream-100/70 transition-colors hover:text-honey-400">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Partenaires */}
+          <div>
+            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-white">
+              Partenaires &amp; affiliations
+            </h3>
+            <ul className="space-y-2 text-sm text-cream-100/70">
+              {PUBLIC_PARTNERS.map((partner) => (
+                <li key={partner.id}>{partner.name}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        {/* Copyright */}
+        <div className="mt-10 border-t border-white/10 pt-6 text-center">
+          <p className="text-xs text-cream-100/50">
+            © {currentYear} {ASSOCIATION_INFO.name} – Fondée en {ASSOCIATION_INFO.foundedYear} – Tous droits
+            réservés.
+          </p>
+        </div>
+      </Container>
+    </footer>
+  );
+}
+
+
