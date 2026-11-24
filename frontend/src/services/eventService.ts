@@ -1,0 +1,79 @@
+import type { AssociationEvent } from '@/types/events';
+import { ASSOCIATION_EVENTS } from '@/data/association-events';
+import { DEMO_EVENTS } from '@/data/dev/demoEvents';
+import { apiRequest } from '@/services/api';
+
+/**
+ * Contrat du service d'événements.
+ * L'implémentation HTTP (API FastAPI) est utilisée par défaut ;
+ * l'implémentation locale reste disponible en repli explicite.
+ */
+export interface EventService {
+  /** Événements publics uniquement, triés par date croissante */
+  getPublicEvents(): Promise<AssociationEvent[]>;
+}
+
+/** Forme renvoyée par GET /api/events (schéma PublicEventOut du backend) */
+interface PublicEventDto {
+  id: number;
+  title: string;
+  description: string;
+  start_date: string;
+  end_date: string | null;
+  location: string | null;
+  category: AssociationEvent['category'];
+  image_path: string | null;
+}
+
+/** Convertit le DTO API vers le type frontend. Les événements renvoyés par l'API sont publics. */
+export function mapEventDto(dto: PublicEventDto): AssociationEvent {
+  return {
+    id: String(dto.id),
+    title: dto.title,
+    description: dto.description,
+    startDate: dto.start_date,
+    endDate: dto.end_date ?? undefined,
+    location: dto.location ?? undefined,
+    category: dto.category,
+    image: dto.image_path ?? undefined,
+    visibility: 'public',
+  };
+}
+
+/** Implémentation HTTP : consomme GET /api/events via le client centralisé. */
+export const apiEventService: EventService = {
+  async getPublicEvents() {
+    const items = await apiRequest<PublicEventDto[]>('/events');
+    return keepPublicOnly(items.map(mapEventDto));
+  },
+};
+
+/**
+ * Filtre de sécurité : ne laisse passer que les événements publics.
+ * Appliqué à CHAQUE source, y compris en cas de données injectées par erreur.
+ */
+export function keepPublicOnly(events: AssociationEvent[]): AssociationEvent[] {
+  return events.filter((event) => event.visibility === 'public');
+}
+
+/**
+ * Implémentation locale : lit les données statiques vérifiées.
+ * Les données de démonstration ne sont incluses qu'en développement.
+ */
+export const localEventService: EventService = {
+  getPublicEvents() {
+    const sources: AssociationEvent[] = [
+      ...ASSOCIATION_EVENTS,
+      ...(import.meta.env.DEV ? DEMO_EVENTS : []),
+    ];
+    const sorted = keepPublicOnly(sources).sort((a, b) => a.startDate.localeCompare(b.startDate));
+    return Promise.resolve(sorted);
+  },
+};
+
+/**
+ * Service utilis� par l'application : l'API est la source par d�faut.
+ * Le repli local (donn�es v�rifi�es) n'est utilis� que si l'API est explicitement d�sactiv�e.
+ */
+export const eventService: EventService = import.meta.env.VITE_USE_LOCAL_DATA === 'true' ? localEventService : apiEventService;
+

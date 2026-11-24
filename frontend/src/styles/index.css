@@ -42,6 +42,11 @@
     @apply bg-honey-200 text-ink;
   }
 
+  /* Les sections ciblées par une ancre ne passent pas sous le header sticky */
+  [id] {
+    scroll-margin-top: 6rem;
+  }
+
   /* Respect des préférences utilisateur pour les animations */
   @media (prefers-reduced-motion: reduce) {
     *,

@@ -1,15 +1,105 @@
 /**
- * Couche de service API — PHASE 2
- *
- * Ce fichier sera utilisé pour communiquer avec le backend FastAPI.
- * En phase 1, il est vide. Les fonctions seront ajoutées progressivement
- * lors de l'implémentation du backend.
- *
- * URL de base : import.meta.env.VITE_API_URL
+ * Client HTTP centralisé pour l'API FastAPI.
+ * - URL de base lue depuis VITE_API_URL (voir .env.example) ;
+ * - toutes les erreurs réseau et HTTP sont converties en ApiClientError ;
+ * - aucune donnée saisie n'est journalisée.
  */
 
-export const API_BASE_URL = import.meta.env.VITE_API_URL as string | undefined ?? '';
+export const API_BASE_URL: string = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
 
-// Exemple de structure future :
-// export async function fetchArticles(): Promise<Article[]> { ... }
-// export async function fetchEvents(): Promise<CalendarEvent[]> { ... }
+export type ApiErrorKind = 'network' | 'timeout' | 'http' | 'validation' | 'unavailable' | 'unknown';
+
+export class ApiClientError extends Error {
+  readonly kind: ApiErrorKind;
+  readonly status: number | null;
+  readonly code: string | null;
+
+  constructor(kind: ApiErrorKind, message: string, status: number | null = null, code: string | null = null) {
+    super(message);
+    this.name = 'ApiClientError';
+    this.kind = kind;
+    this.status = status;
+    this.code = code;
+  }
+}
+
+const DEFAULT_TIMEOUT_MS = 10_000;
+
+interface RequestOptions {
+  method?: 'GET' | 'POST';
+  body?: unknown;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  headers?: Record<string, string>;
+}
+
+/** Lit le corps d'erreur FastAPI (format { error: { code, message } }) sans jamais l'exposer brut. */
+async function readErrorBody(response: Response): Promise<{ code: string | null; message: string | null }> {
+  try {
+    const data: unknown = await response.json();
+    if (typeof data === 'object' && data !== null && 'error' in data) {
+      const error = (data as { error: { code?: unknown; message?: unknown } }).error;
+      return {
+        code: typeof error.code === 'string' ? error.code : null,
+        message: typeof error.message === 'string' ? error.message : null,
+      };
+    }
+  } catch {
+    // Corps non JSON : on ignore et on utilise le statut HTTP
+  }
+  return { code: null, message: null };
+}
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    controller.abort();
+  }, options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+
+  // Propage l'annulation venant de l'appelant (ex. démontage d'un composant)
+  options.signal?.addEventListener('abort', () => {
+    controller.abort();
+  });
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method: options.method ?? 'GET',
+      headers: {
+        Accept: 'application/json',
+        ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...options.headers,
+      },
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: controller.signal,
+      // Envoie le cookie de session HttpOnly (origines autorisées par le serveur uniquement)
+      credentials: 'include',
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      if (options.signal?.aborted) throw error;
+      throw new ApiClientError('timeout', 'Le serveur met trop de temps à répondre. Réessayez dans un instant.');
+    }
+    throw new ApiClientError('network', 'Impossible de joindre le serveur. Vérifiez votre connexion.');
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (response.ok) {
+    return (await response.json()) as T;
+  }
+
+  const { code, message } = await readErrorBody(response);
+
+  if (response.status === 422) {
+    throw new ApiClientError('validation', message ?? 'Certaines données sont invalides.', 422, code);
+  }
+  if (response.status === 503) {
+    throw new ApiClientError('unavailable', message ?? 'Le service est temporairement indisponible.', 503, code);
+  }
+  if (response.status >= 400 && response.status < 500) {
+    throw new ApiClientError('http', message ?? 'La requête a été refusée.', response.status, code);
+  }
+  throw new ApiClientError('unknown', message ?? 'Une erreur inattendue est survenue.', response.status, code);
+}
+

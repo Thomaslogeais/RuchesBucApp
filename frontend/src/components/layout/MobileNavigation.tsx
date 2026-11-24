@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { NavLink as RouterNavLink } from 'react-router-dom';
 import { Lock } from 'lucide-react';
-import { PUBLIC_NAV_LINKS, ADHERENTS_LINK, JOIN_LINK } from '@/data/navigation';
-import { Button } from '@/components/ui/Button';
+import { PUBLIC_NAV_LINKS, ADHERENTS_LINK } from '@/data/navigation';
+import { JoinButton } from '@/components/ui/JoinButton';
 
 interface MobileNavigationProps {
   open: boolean;
@@ -83,9 +83,7 @@ export function MobileNavigation({ open, onClose, triggerRef }: MobileNavigation
       </ul>
 
       <div className="container-main mt-4">
-        <Button to={JOIN_LINK.path} onClick={onClose} className="w-full justify-center">
-          {JOIN_LINK.label}
-        </Button>
+        <JoinButton onClick={onClose} className="w-full" />
       </div>
     </nav>
   );

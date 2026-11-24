@@ -21,7 +21,7 @@ describe('HomePage', () => {
         <HomePage />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('link', { name: /rejoindre l.association/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /nous rejoindre/i }).length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: /découvrir notre histoire/i })).toBeInTheDocument();
   });
 

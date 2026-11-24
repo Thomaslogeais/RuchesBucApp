@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
+import { JoinButton } from '@/components/ui/JoinButton';
 
 /**
  * Section "hero" de la page d'accueil.
@@ -26,7 +27,7 @@ export function HeroSection() {
             solidaire à Buc.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
-            <Button to="/nous-rejoindre">Rejoindre l&apos;association</Button>
+            <JoinButton />
             <Button
               to="/association"
               variant="outline"

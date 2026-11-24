@@ -1,6 +1,5 @@
-import { ArrowRight } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
-import { Button } from '@/components/ui/Button';
+import { JoinButton } from '@/components/ui/JoinButton';
 
 /**
  * Appel à l'adhésion en fin de page d'accueil, fond vert forêt.
@@ -17,9 +16,7 @@ export function JoinCtaSection() {
           collectifs et entraide entre adhérents vous attendent à Buc.
         </p>
         <div className="mt-8">
-          <Button to="/nous-rejoindre" icon={<ArrowRight size={16} aria-hidden="true" />}>
-            Nous rejoindre
-          </Button>
+          <JoinButton />
         </div>
       </Container>
     </section>

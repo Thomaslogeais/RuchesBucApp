@@ -1,0 +1,88 @@
+import { apiRequest, ApiClientError } from '@/services/api';
+
+/**
+ * Espace adhérents : appels à l'API. Le cookie de session est HttpOnly : il est invisible
+ * pour JavaScript et n'est jamais stocké par le frontend. Le jeton CSRF est gardé en
+ * mémoire uniquement, et renvoyé par le serveur à chaque connexion ou vérification.
+ */
+
+export interface MemberSessionState {
+  authenticated: boolean;
+  csrfToken: string | null;
+  expiresAt: string | null;
+}
+
+interface SessionDto {
+  authenticated: boolean;
+  csrf_token: string | null;
+  expires_at: string | null;
+}
+
+export interface MemberDocument {
+  id: number;
+  title: string;
+  description: string | null;
+  category: string;
+  type: string;
+  is_available: boolean;
+}
+
+function toState(dto: SessionDto): MemberSessionState {
+  return { authenticated: dto.authenticated, csrfToken: dto.csrf_token, expiresAt: dto.expires_at };
+}
+
+const UNAUTHENTICATED: MemberSessionState = { authenticated: false, csrfToken: null, expiresAt: null };
+
+/** Mémoire de session côté client (jamais persistée). */
+let csrfTokenInMemory: string | null = null;
+
+export function setCsrfToken(token: string | null): void {
+  csrfTokenInMemory = token;
+}
+
+export async function getMemberSession(signal?: AbortSignal): Promise<MemberSessionState> {
+  try {
+    const state = toState(await apiRequest<SessionDto>('/auth/member/session', { signal }));
+    setCsrfToken(state.csrfToken);
+    return state;
+  } catch (error) {
+    // Erreur réseau : on ne suppose pas l'état, on le signale
+    if (error instanceof ApiClientError && error.kind !== 'http') throw error;
+    setCsrfToken(null);
+    return UNAUTHENTICATED;
+  }
+}
+
+export async function loginMember(password: string): Promise<MemberSessionState> {
+  const state = toState(
+    await apiRequest<SessionDto>('/auth/member/login', {
+      method: 'POST',
+      body: { password },
+    }),
+  );
+  setCsrfToken(state.csrfToken);
+  return state;
+}
+
+export async function logoutMember(): Promise<void> {
+  try {
+    // Le CSRF est exigé par les routes d'état : on le joint quand on le connaît
+    await apiRequest<SessionDto>('/auth/member/logout', {
+      method: 'POST',
+      headers: csrfTokenInMemory ? { 'X-CSRF-Token': csrfTokenInMemory } : undefined,
+    });
+  } finally {
+    setCsrfToken(null);
+  }
+}
+
+export async function listMemberDocuments(signal?: AbortSignal): Promise<MemberDocument[]> {
+  return apiRequest<MemberDocument[]>('/private/member/resources', { signal });
+}
+
+/** Adresse du téléchargement authentifié : le cookie de session est envoyé par le navigateur. */
+export function memberDocumentUrl(filename: string): string {
+  return `${API_BASE_URL_FOR_DOWNLOAD}/private/member/documents/${encodeURIComponent(filename)}`;
+}
+
+const API_BASE_URL_FOR_DOWNLOAD = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';

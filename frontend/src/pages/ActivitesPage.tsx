@@ -1,16 +1,23 @@
-import { PageWrapper } from '@/components/ui/PageWrapper';
-import { ComingSoon } from '@/components/ui/ComingSoon';
+import { usePageMeta } from '@/hooks/usePageMeta';
+import { ActivitiesHero } from '@/components/sections/activities/ActivitiesHero';
+import { ActivitiesList } from '@/components/sections/activities/ActivitiesList';
+import { EventsSection } from '@/components/sections/activities/EventsSection';
+import { ApiaryCalendarSection } from '@/components/sections/activities/ApiaryCalendarSection';
 
 export function ActivitesPage() {
+  usePageMeta({
+    title: 'Activités',
+    description:
+      "Activités de l'association Les Ruches de Buc : formation des débutants, visites des ruches, récoltes et prochains rendez-vous.",
+  });
+
   return (
-    <PageWrapper
-      title="Activités"
-      description="Programme et activités de l'association Les Ruches de Buc : saison apicole, planning, formations."
-    >
-      <ComingSoon
-        pageName="Activités"
-        description="Consultez ici le programme de la saison, le planning des activités, et les informations sur les ruches collectives."
-      />
-    </PageWrapper>
+    <>
+      <ActivitiesHero />
+      <ActivitiesList />
+      <EventsSection />
+      <ApiaryCalendarSection />
+    </>
   );
 }
+

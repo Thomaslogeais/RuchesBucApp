@@ -12,10 +12,14 @@ import { HomePage } from '@/pages/HomePage';
 import { AssociationPage } from '@/pages/AssociationPage';
 import { ActivitesPage } from '@/pages/ActivitesPage';
 import { RessourcesPage } from '@/pages/RessourcesPage';
+import { RecipeDetailPage } from '@/pages/RecipeDetailPage';
+import { GalleryAlbumPage } from '@/pages/GalleryAlbumPage';
 import { GaleriePage } from '@/pages/GaleriePage';
 import { NousRejoindre } from '@/pages/NousRejoindre';
 import { ContactPage } from '@/pages/ContactPage';
 import { AdherentsPage } from '@/pages/AdherentsPage';
+import { MemberSpacePage } from '@/pages/MemberSpacePage';
+import { MemberLayout } from '@/components/layout/MemberLayout';
 import { MentionsLegalesPage } from '@/pages/MentionsLegalesPage';
 import { PolitiqueConfidentialitePage } from '@/pages/PolitiqueConfidentialitePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
@@ -42,7 +46,9 @@ const router = createBrowserRouter([
       { path: 'association', element: <AssociationPage /> },
       { path: 'activites', element: <ActivitesPage /> },
       { path: 'ressources', element: <RessourcesPage /> },
+      { path: 'ressources/recettes/:id', element: <RecipeDetailPage /> },
       { path: 'galerie', element: <GaleriePage /> },
+      { path: 'galerie/:albumId', element: <GalleryAlbumPage /> },
       { path: 'nous-rejoindre', element: <NousRejoindre /> },
       { path: 'contact', element: <ContactPage /> },
       { path: 'adherents', element: <AdherentsPage /> },
@@ -52,6 +58,13 @@ const router = createBrowserRouter([
       ...(import.meta.env.DEV ? [{ path: 'design-system', element: <DesignSystemPage /> }] : []),
       { path: '*', element: <NotFoundPage /> },
     ],
+  },
+
+  // ─── Espace adhérents (layout dédié, sans navigation publique) ──────────────
+  {
+    path: '/adherents/espace',
+    element: <MemberLayout />,
+    children: [{ index: true, element: <MemberSpacePage /> }],
   },
 
   // ─── Page de connexion admin (hors layout principal) ───────────────────────

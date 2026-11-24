@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { Menu, X } from 'lucide-react';
-import { JOIN_LINK } from '@/data/navigation';
-import { Button } from '@/components/ui/Button';
+import { JoinButton } from '@/components/ui/JoinButton';
 import { Container } from '@/components/ui/Container';
 import { useScrolled } from '@/hooks/useScrolled';
 import { Logo } from './Logo';
@@ -36,9 +35,7 @@ export function Header() {
         <DesktopNavigation />
 
         <div className="hidden lg:block">
-          <Button to={JOIN_LINK.path} size="sm">
-            {JOIN_LINK.label}
-          </Button>
+          <JoinButton />
         </div>
 
         {/* Bouton hamburger mobile */}

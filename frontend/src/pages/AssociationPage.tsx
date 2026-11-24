@@ -1,16 +1,30 @@
-import { PageWrapper } from '@/components/ui/PageWrapper';
-import { ComingSoon } from '@/components/ui/ComingSoon';
+import { usePageMeta } from '@/hooks/usePageMeta';
+import { AssociationHero } from '@/components/sections/association/AssociationHero';
+import { HistorySection } from '@/components/sections/association/HistorySection';
+import { MissionsSection } from '@/components/sections/association/MissionsSection';
+import { OperatingSection } from '@/components/sections/association/OperatingSection';
+import { TimelineSection } from '@/components/sections/association/TimelineSection';
+import { BoardSection } from '@/components/sections/association/BoardSection';
+import { PartnersSection } from '@/components/sections/association/PartnersSection';
+import { JoinCtaSection } from '@/components/sections/home/JoinCtaSection';
 
 export function AssociationPage() {
+  usePageMeta({
+    title: "L'association",
+    description:
+      "Histoire, missions, fonctionnement et bureau de l'association apicole Les Ruches de Buc, à Buc (Yvelines).",
+  });
+
   return (
-    <PageWrapper
-      title="L'association"
-      description="Découvrez l'association Les Ruches de Buc : membres du bureau, règlement, histoire et missions."
-    >
-      <ComingSoon
-        pageName="L'association"
-        description="Retrouvez ici la présentation de l'association, les membres du bureau, le règlement intérieur et l'histoire des Ruches de Buc."
-      />
-    </PageWrapper>
+    <>
+      <AssociationHero />
+      <HistorySection />
+      <MissionsSection />
+      <OperatingSection />
+      <TimelineSection />
+      <BoardSection />
+      <PartnersSection />
+      <JoinCtaSection />
+    </>
   );
 }
