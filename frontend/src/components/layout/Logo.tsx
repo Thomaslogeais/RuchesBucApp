@@ -31,11 +31,11 @@ export function Logo({ variant = 'light', onClick, className }: LogoProps) {
         alt=""
         width={152}
         height={180}
-        className="h-11 w-auto shrink-0 sm:h-12"
+        className="h-12 w-auto shrink-0 sm:h-14 lg:h-16"
         aria-hidden="true"
       />
       <span className="flex flex-col leading-tight">
-        <span className={cn('font-display text-base font-semibold sm:text-lg', textColor)}>
+        <span className={cn('font-display text-lg font-semibold sm:text-xl', textColor)}>
           {ASSOCIATION_INFO.name}
         </span>
         <span

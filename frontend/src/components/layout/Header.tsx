@@ -9,7 +9,7 @@ import { MobileNavigation } from './MobileNavigation';
 
 /**
  * En-tête du site, sticky avec ombre discrète au défilement.
- * Hauteur fixe (h-18) pour éviter tout changement de hauteur brutal.
+ * Hauteur fixe (h-20, h-24 sur grand écran) pour éviter tout changement de hauteur brutal.
  */
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -29,7 +29,7 @@ export function Header() {
         scrolled ? 'shadow-soft border-b border-transparent' : 'border-b border-ink/5'
       }`}
     >
-      <Container className="flex h-18 items-center justify-between">
+      <Container className="flex h-20 items-center justify-between lg:h-24">
         <Logo onClick={closeMenu} />
 
         <DesktopNavigation />
