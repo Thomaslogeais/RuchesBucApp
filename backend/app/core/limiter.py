@@ -1,5 +1,6 @@
 from slowapi import Limiter
-from slowapi.util import get_remote_address
 
-# Limiteur partagé : clé = adresse IP du client. Les limites sont appliquées par route.
-limiter = Limiter(key_func=get_remote_address)
+from app.core.client_ip import get_client_ip
+
+# Limiteur partagé : clé = adresse IP du visiteur (transmise par le relais Cloudflare). Limites par route.
+limiter = Limiter(key_func=get_client_ip)

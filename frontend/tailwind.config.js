@@ -6,10 +6,10 @@ export default {
       colors: {
         // ─── Palette "Les Ruches de Buc" ─────────────────────────────────
         cream: {
-          DEFAULT: '#FAF8F3', // background principal
+          DEFAULT: '#9fca49', // background principal (vert très clair)
           50: '#FFFFFF',
-          100: '#FAF8F3',
-          200: '#EEE6D5', // background secondaire
+          100: '#E4EFD8',
+          200: '#FBF3DC', // background secondaire (miel clair)
         },
         honey: {
           50: '#FBF2E1',
@@ -31,14 +31,14 @@ export default {
           400: '#49715A',
           500: '#294638', // vert forêt — couleur de référence
           600: '#243E31',
-          700: '#1E352B', // vert foncé footer
+          700: '#3A5F4A', // vert du footer
           800: '#172A22',
           900: '#101E18',
         },
         ink: {
           DEFAULT: '#20231F', // texte principal
           muted: '#4B4F47',
-          soft: '#6B6F65',
+          soft: '#61655B',
         },
       },
       fontFamily: {

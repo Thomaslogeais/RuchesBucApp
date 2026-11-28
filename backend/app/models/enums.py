@@ -47,3 +47,14 @@ class GalleryCategory(str, enum.Enum):
 class PhotoStatus(str, enum.Enum):
     AUTHORIZED = "authorized"
     PENDING = "pending"
+
+
+class SiteImageSlot(str, enum.Enum):
+    """Emplacements d'image des pages publiques, modifiables depuis l'administration."""
+
+    HOME_HERO = "home-hero"
+    ASSOCIATION_HERO = "association-hero"
+    ASSOCIATION_HISTORY = "association-history"
+    ASSOCIATION_OPERATING = "association-operating"
+    ACTIVITIES_HERO = "activities-hero"
+    JOIN_HERO = "join-hero"

@@ -1,12 +1,14 @@
 import { Container } from '@/components/ui/Container';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { OPERATING_ITEMS } from '@/data/association-page';
+import { useSiteImage } from '@/hooks/useSiteImage';
 
 /**
  * Fonctionnement : composition texte/image alternée avec fond blanc.
  * Présentation éditoriale (titres + paragraphes), sans grille de cartes.
  */
 export function OperatingSection() {
+  const image = useSiteImage('association-operating');
   return (
     <section aria-labelledby="operating-heading" className="bg-white py-16 sm:py-24">
       <Container>
@@ -29,8 +31,8 @@ export function OperatingSection() {
                 <p className="mt-3 text-xs text-ink-soft">Source : {item.source}</p>
               </div>
               <img
-                src="/images/hero/apiculteur-placeholder.svg"
-                alt={`Illustration provisoire : ${item.title}`}
+                src={image.src}
+                alt={image.custom ? image.alt : `Illustration provisoire : ${item.title}`}
                 loading="lazy"
                 decoding="async"
                 className="aspect-[4/3] w-full rounded-xl2 bg-cream-200 object-cover"

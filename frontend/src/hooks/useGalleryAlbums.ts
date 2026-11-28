@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { GalleryAlbum } from '@/types/gallery';
-import { localGalleryService } from '@/services/galleryService';
+import { galleryService } from '@/services/galleryService';
 
 interface UseGalleryAlbumsResult {
   albums: GalleryAlbum[];
@@ -16,9 +16,9 @@ export function useGalleryAlbums(): UseGalleryAlbumsResult {
 
   useEffect(() => {
     let cancelled = false;
-    localGalleryService
+    galleryService
       .getAlbums()
-      .then((data) => {
+      .then((data: GalleryAlbum[]) => {
         if (!cancelled) {
           setAlbums(data);
           setIsLoading(false);

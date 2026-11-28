@@ -54,8 +54,9 @@ class PublicResourceOut(BaseModel):
     creator: str | None
     resource_date: date | None
     file_size: str | None
-    # Le chemin n'est renvoyé que si le document est réellement disponible
-    file_path: str | None
+    # Jamais de nom de fichier interne : seulement l'existence d'un document téléchargeable
+    file_path: str | None = None
+    has_file: bool = False
     external_url: str | None
 
 
@@ -81,7 +82,22 @@ class PublicAlbumSummaryOut(BaseModel):
     album_date: date | None
     season: str | None
     category: GalleryCategory
+    # Calculés par la route : nombre de photos autorisées et miniature de couverture
+    photo_count: int = 0
+    cover_thumbnail_path: str | None = None
 
 
 class PublicAlbumOut(PublicAlbumSummaryOut):
     images: list[PublicPhotoOut]
+
+
+class PublicSiteImageOut(BaseModel):
+    """Image d'un emplacement de page (bannière, illustration)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    slot: str
+    src_path: str
+    alt: str
+    width: int
+    height: int

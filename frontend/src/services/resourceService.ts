@@ -1,33 +1,66 @@
-import type { Resource } from '@/types/resources';
-import type { Recipe } from '@/types/content';
+import type { Resource, ResourceCategory, ResourceType } from '@/types/resources';
 import { RESOURCES } from '@/data/resources';
-import { BOOK_RESOURCES } from '@/data/book-resources';
-import { RECIPES } from '@/data/recipes';
+import { apiRequest, API_BASE_URL } from '@/services/api';
 
 /**
- * Contrat du service de ressources.
- * Phase actuelle : données locales vérifiées.
- * Phase 2 : une implémentation HTTP (FastAPI) remplacera celle-ci sans toucher l'UI.
+ * Contrat du service de ressources publiques.
+ * L'implémentation HTTP (API FastAPI) est utilisée par défaut ;
+ * l'implémentation locale reste disponible en repli explicite.
  */
 export interface ResourceService {
   getResources(): Promise<Resource[]>;
-  getRecipes(): Promise<Recipe[]>;
-  getRecipeById(id: string): Promise<Recipe | undefined>;
 }
 
-/** Ne garde que les ressources publiques, sans chemin vers un espace réservé */
-export function keepPublicResources(resources: Resource[]): Resource[] {
-  return resources.filter((resource) => !resource.fileUrl?.startsWith('/adherents/'));
+/** Forme renvoyée par GET /api/resources (schéma PublicResourceOut du backend) */
+interface PublicResourceDto {
+  id: number;
+  title: string;
+  description: string | null;
+  category: ResourceCategory;
+  type: ResourceType;
+  creator: string | null;
+  resource_date: string | null;
+  file_size: string | null;
+  file_path: string | null;
+  has_file: boolean;
+  external_url: string | null;
 }
 
-export const localResourceService: ResourceService = {
-  getResources() {
-    return Promise.resolve(keepPublicResources([...RESOURCES, ...BOOK_RESOURCES]));
-  },
-  getRecipes() {
-    return Promise.resolve(RECIPES);
-  },
-  getRecipeById(id: string) {
-    return Promise.resolve(RECIPES.find((recipe) => recipe.id === id));
+function mapResourceDto(dto: PublicResourceDto): Resource {
+  return {
+    id: String(dto.id),
+    title: dto.title,
+    description: dto.description ?? undefined,
+    category: dto.category,
+    type: dto.type,
+    date: dto.resource_date ?? undefined,
+    fileSize: dto.file_size ?? undefined,
+    fileUrl: dto.has_file ? `${API_BASE_URL}/resources/${String(dto.id)}/file` : undefined,
+    externalUrl: dto.external_url ?? undefined,
+    availability: dto.has_file || dto.external_url ? 'available' : 'pending',
+    source: 'API',
+    creator: dto.creator ?? undefined,
+  };
+}
+
+/** Implémentation HTTP : consomme GET /api/resources via le client centralisé. */
+export const apiResourceService: ResourceService = {
+  async getResources() {
+    const items = await apiRequest<PublicResourceDto[]>('/resources');
+    return items.map(mapResourceDto);
   },
 };
+
+/** Implémentation locale : lit les données statiques vérifiées. */
+export const localResourceService: ResourceService = {
+  getResources() {
+    return Promise.resolve(RESOURCES);
+  },
+};
+
+/**
+ * Service utilisé par l'application : l'API est la source par défaut.
+ * Le repli local (données vérifiées) n'est utilisé que si l'API est explicitement désactivée.
+ */
+export const resourceService: ResourceService =
+  import.meta.env.VITE_USE_LOCAL_DATA === 'true' ? localResourceService : apiResourceService;

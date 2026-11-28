@@ -16,11 +16,11 @@ export function Footer() {
           {/* Identité */}
           <div className="lg:col-span-1">
             <Logo variant="dark" className="mb-3" />
-            <p className="text-sm leading-relaxed text-cream-100/70">
+            <p className="text-sm leading-relaxed text-cream-100/90">
               {ASSOCIATION_INFO.legalForm} dédiée à l&apos;apiculture de loisir à Buc (Yvelines).
             </p>
-            <p className="mt-3 text-xs text-cream-100/50">N° NAPI : {ASSOCIATION_INFO.napiNumber}</p>
-            <p className="text-xs text-cream-100/50">
+            <p className="mt-3 text-xs text-cream-100/80">N° NAPI : {ASSOCIATION_INFO.napiNumber}</p>
+            <p className="text-xs text-cream-100/80">
               Affiliée : {ASSOCIATION_INFO.affiliations.join(' & ')}
             </p>
           </div>
@@ -33,7 +33,7 @@ export function Footer() {
                 <li key={link.path}>
                   <Link
                     to={link.path}
-                    className="inline-flex items-center gap-1.5 text-cream-100/70 transition-colors hover:text-honey-400"
+                    className="inline-flex items-center gap-1.5 text-cream-100/90 transition-colors hover:text-honey-200"
                   >
                     {link.path === '/adherents' && <Lock size={12} aria-hidden="true" />}
                     {link.label}
@@ -46,7 +46,7 @@ export function Footer() {
           {/* Contact */}
           <div>
             <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-white">Contact</h3>
-            <ul className="space-y-2.5 text-sm text-cream-100/70">
+            <ul className="space-y-2.5 text-sm text-cream-100/90">
               <li className="flex items-center gap-2">
                 <MapPin size={14} className="shrink-0 text-honey-500" aria-hidden="true" />
                 <span>
@@ -58,7 +58,7 @@ export function Footer() {
                 <Mail size={14} className="shrink-0 text-honey-500" aria-hidden="true" />
                 <a
                   href={`mailto:${ASSOCIATION_INFO.email}`}
-                  className="transition-colors hover:text-honey-400"
+                  className="transition-colors hover:text-honey-200"
                 >
                   {ASSOCIATION_INFO.email}
                 </a>
@@ -71,7 +71,7 @@ export function Footer() {
             <ul className="space-y-2.5 text-sm">
               {FOOTER_LEGAL_LINKS.map((link) => (
                 <li key={link.path}>
-                  <Link to={link.path} className="text-cream-100/70 transition-colors hover:text-honey-400">
+                  <Link to={link.path} className="text-cream-100/90 transition-colors hover:text-honey-200">
                     {link.label}
                   </Link>
                 </li>
@@ -84,7 +84,7 @@ export function Footer() {
             <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-white">
               Partenaires &amp; affiliations
             </h3>
-            <ul className="space-y-2 text-sm text-cream-100/70">
+            <ul className="space-y-2 text-sm text-cream-100/90">
               {PUBLIC_PARTNERS.map((partner) => (
                 <li key={partner.id}>{partner.name}</li>
               ))}
@@ -94,7 +94,7 @@ export function Footer() {
 
         {/* Copyright */}
         <div className="mt-10 border-t border-white/10 pt-6 text-center">
-          <p className="text-xs text-cream-100/50">
+          <p className="text-xs text-cream-100/80">
             © {currentYear} {ASSOCIATION_INFO.name} – Fondée en {ASSOCIATION_INFO.foundedYear} – Tous droits
             réservés.
           </p>

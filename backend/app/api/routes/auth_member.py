@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
+from app.core.client_ip import get_client_ip
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
 from app.core.limiter import limiter
@@ -29,7 +30,7 @@ def _client_key(request: Request) -> str:
     """Clé de limitation : adresse IP du client, hachée pour ne pas stocker d'IP en clair."""
     import hashlib
 
-    host = request.client.host if request.client else "unknown"
+    host = get_client_ip(request)
     return hashlib.sha256(host.encode("utf-8")).hexdigest()[:64]
 
 

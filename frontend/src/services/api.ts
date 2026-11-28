@@ -23,10 +23,11 @@ export class ApiClientError extends Error {
   }
 }
 
-const DEFAULT_TIMEOUT_MS = 10_000;
+// 60 s : le serveur Render gratuit peut mettre jusqu’à une minute à se réveiller après une période sans visite
+const DEFAULT_TIMEOUT_MS = 60_000;
 
 interface RequestOptions {
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
   timeoutMs?: number;
@@ -86,6 +87,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   if (response.ok) {
+    // 204 (ex. suppression) : aucun corps à lire
+    if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   }
 
@@ -103,3 +106,18 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   throw new ApiClientError('unknown', message ?? 'Une erreur inattendue est survenue.', response.status, code);
 }
 
+
+/**
+ * Adresse complète d'un média servi par l'API (/media/...).
+ * Les photos sont stockées sur le serveur de l'API, pas sur le site : avec une API
+ * sur un autre domaine (production), le chemin est préfixé par l'origine de l'API.
+ */
+export function mediaUrl(path: string): string {
+  if (!path.startsWith('/media/')) return path;
+  try {
+    return `${new URL(API_BASE_URL).origin}${path}`;
+  } catch {
+    // API_BASE_URL relative (ex. '/api') : même origine que le site
+    return path;
+  }
+}

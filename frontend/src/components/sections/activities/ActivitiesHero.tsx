@@ -1,6 +1,7 @@
 import { PageHero } from '@/components/ui/PageHero';
 import { Button } from '@/components/ui/Button';
 import { JoinButton } from '@/components/ui/JoinButton';
+import { useSiteImage } from '@/hooks/useSiteImage';
 
 /**
  * Hero de la page Activités.
@@ -8,6 +9,7 @@ import { JoinButton } from '@/components/ui/JoinButton';
  * en attendant, un placeholder SVG local explicite est utilisé.
  */
 export function ActivitiesHero() {
+  const image = useSiteImage('activities-hero');
   return (
     <PageHero
       eyebrow="Activités · Formation · Entraide"
@@ -24,8 +26,8 @@ export function ActivitiesHero() {
       }
       image={
         <img
-          src="/images/hero/apiculteur-placeholder.svg"
-          alt="Adhérents réunis lors d'une activité collective au rucher (illustration provisoire)"
+          src={image.src}
+          alt={image.alt}
           className="w-full rounded-xl2 object-cover"
           decoding="async"
         />

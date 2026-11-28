@@ -24,6 +24,8 @@ class MemberSession(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Version du mot de passe au moment de la connexion : changer le mot de passe invalide la session
     password_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Rôle isolé : une session admin n'ouvre jamais l'espace adhérents, et inversement
+    role: Mapped[str] = mapped_column(String(16), nullable=False, default="member", index=True)
 
 
 class MemberAuthState(Base):

@@ -94,11 +94,11 @@ def test_photo_en_attente_n_expose_pas_son_fichier(client: TestClient, db: Sessi
     db.commit()
 
     body = client.get(f"/api/albums/{album.id}").json()
-    photo = body["images"][0]
 
-    assert photo["status"] == "pending"
-    assert photo["src_path"] is None
-    assert photo["thumbnail_path"] is None
+    # Une photo en attente n'est jamais renvoyée, ni elle ni ses chemins de fichier
+    assert body["images"] == []
+    assert body["photo_count"] == 0
+    assert "secret" not in str(body)
 
 
 def test_album_privé_renvoie_404(client: TestClient, db: Session) -> None:

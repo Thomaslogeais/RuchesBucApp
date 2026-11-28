@@ -1,0 +1,231 @@
+import { useState, type FormEvent } from 'react';
+import { CATEGORY_LABELS } from '@/components/sections/activities/categoryLabels';
+import { formatDateFr } from '@/features/activities/eventUtils';
+import {
+  createEvent,
+  deleteEvent,
+  updateEvent,
+  type AdminEvent,
+  type AdminEventInput,
+  type EventCategory,
+  type Visibility,
+} from '@/services/adminService';
+import {
+  dangerButtonClass,
+  Field,
+  inputClass,
+  linkButtonClass,
+  Panel,
+  primaryButtonClass,
+  StatusBadge,
+  VISIBILITY_LABELS,
+  type RunAction,
+} from './adminUi';
+
+const EMPTY: AdminEventInput = {
+  title: '',
+  description: '',
+  start_date: '',
+  end_date: null,
+  location: null,
+  category: 'formation',
+  visibility: 'public',
+};
+
+interface EventsPanelProps {
+  events: AdminEvent[];
+  run: RunAction;
+}
+
+/** Planning des activités : création, modification et suppression d'événements. */
+export function EventsPanel({ events, run }: EventsPanelProps) {
+  const [editing, setEditing] = useState<AdminEvent | null>(null);
+  const today = new Date().toISOString().slice(0, 10);
+  const upcoming = events.filter((e) => (e.end_date ?? e.start_date) >= today).reverse();
+  const past = events.filter((e) => (e.end_date ?? e.start_date) < today);
+
+  return (
+    <div className="space-y-6">
+      <Panel
+        title={editing ? `Modifier « ${editing.title} »` : 'Ajouter une activité'}
+        description="Les activités « Public » apparaissent sur la page Activités et sur l’accueil."
+      >
+        <EventForm
+          key={editing?.id ?? 'new'}
+          initial={editing ?? EMPTY}
+          submitLabel={editing ? 'Enregistrer les modifications' : 'Ajouter l’activité'}
+          onCancel={editing ? () => { setEditing(null); } : undefined}
+          onSubmit={async (values) => {
+            const ok = editing
+              ? await run(() => updateEvent(editing.id, values), 'Activité modifiée.')
+              : await run(() => createEvent(values), `Activité « ${values.title} » ajoutée.`);
+            if (ok) setEditing(null);
+            return ok;
+          }}
+        />
+      </Panel>
+
+      <EventList title={`À venir (${String(upcoming.length)})`} events={upcoming} run={run} onEdit={setEditing} />
+      <EventList title={`Passées (${String(past.length)})`} events={past} run={run} onEdit={setEditing} />
+    </div>
+  );
+}
+
+function EventForm({
+  initial,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: {
+  initial: AdminEventInput;
+  submitLabel: string;
+  onSubmit: (values: AdminEventInput) => Promise<boolean>;
+  onCancel?: () => void;
+}) {
+  const [values, setValues] = useState<AdminEventInput>(initial);
+  const [sending, setSending] = useState(false);
+  const set = <K extends keyof AdminEventInput>(key: K, value: AdminEventInput[K]) => {
+    setValues((current) => ({ ...current, [key]: value }));
+  };
+
+  const endBeforeStart = Boolean(values.end_date && values.start_date && values.end_date < values.start_date);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (sending || endBeforeStart) return;
+    setSending(true);
+    const ok = await onSubmit({
+      ...values,
+      title: values.title.trim(),
+      description: values.description.trim(),
+      location: values.location?.trim() ? values.location.trim() : null,
+      end_date: values.end_date || null,
+    });
+    setSending(false);
+    if (ok && !onCancel) setValues(EMPTY);
+  };
+
+  return (
+    <form onSubmit={(event) => { void handleSubmit(event); }} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="sm:col-span-2">
+        <Field label="Titre">
+          <input required maxLength={200} value={values.title} onChange={(e) => { set('title', e.target.value); }} className={inputClass} />
+        </Field>
+      </div>
+      <Field label="Type">
+        <select value={values.category} onChange={(e) => { set('category', e.target.value as EventCategory); }} className={inputClass}>
+          {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Qui peut le voir ?">
+        <select value={values.visibility} onChange={(e) => { set('visibility', e.target.value as Visibility); }} className={inputClass}>
+          {Object.entries(VISIBILITY_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Date">
+        <input required type="date" value={values.start_date} onChange={(e) => { set('start_date', e.target.value); }} className={inputClass} />
+      </Field>
+      <Field label="Date de fin (facultatif)" hint="Pour une activité sur plusieurs jours.">
+        <input
+          type="date"
+          min={values.start_date || undefined}
+          value={values.end_date ?? ''}
+          onChange={(e) => { set('end_date', e.target.value || null); }}
+          className={inputClass}
+          aria-invalid={endBeforeStart}
+        />
+      </Field>
+      <div className="sm:col-span-2">
+        <Field label="Lieu (facultatif)">
+          <input maxLength={200} value={values.location ?? ''} onChange={(e) => { set('location', e.target.value); }} className={inputClass} />
+        </Field>
+      </div>
+      <div className="sm:col-span-2 lg:col-span-4">
+        <Field label="Description">
+          <textarea rows={3} maxLength={5000} value={values.description} onChange={(e) => { set('description', e.target.value); }} className={inputClass} />
+        </Field>
+      </div>
+      {endBeforeStart && (
+        <p role="alert" className="text-sm text-red-700 sm:col-span-2 lg:col-span-4">
+          La date de fin doit être après la date de début.
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-4">
+        <button type="submit" disabled={sending || !values.title.trim() || !values.start_date || endBeforeStart} className={primaryButtonClass}>
+          {sending ? 'Enregistrement…' : submitLabel}
+        </button>
+        {onCancel && (
+          <button type="button" onClick={onCancel} className={linkButtonClass}>
+            Annuler
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+function EventList({
+  title,
+  events,
+  run,
+  onEdit,
+}: {
+  title: string;
+  events: AdminEvent[];
+  run: RunAction;
+  onEdit: (event: AdminEvent) => void;
+}) {
+  return (
+    <Panel title={title}>
+      {events.length === 0 ? (
+        <p className="text-sm text-ink-soft">Aucune activité.</p>
+      ) : (
+        <ul className="divide-y divide-ink/10">
+          {events.map((event) => (
+            <li key={event.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 py-4">
+              <div className="min-w-[12rem] flex-1">
+                <p className="font-medium text-ink">{event.title}</p>
+                <p className="mt-0.5 text-sm text-ink-muted">
+                  {formatDateFr(event.start_date)}
+                  {event.end_date && event.end_date !== event.start_date ? ` → ${formatDateFr(event.end_date)}` : ''}
+                  {event.location ? ` · ${event.location}` : ''}
+                </p>
+                <div className="mt-1.5 flex flex-wrap gap-2">
+                  <StatusBadge tone="muted">{CATEGORY_LABELS[event.category]}</StatusBadge>
+                  {event.visibility === 'public' ? (
+                    <StatusBadge tone="ok">Public</StatusBadge>
+                  ) : (
+                    <StatusBadge tone="wait">{VISIBILITY_LABELS[event.visibility]}</StatusBadge>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                className={linkButtonClass}
+                onClick={() => {
+                  onEdit(event);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              >
+                Modifier
+              </button>
+              <button
+                type="button"
+                className={dangerButtonClass}
+                onClick={() => {
+                  if (window.confirm(`Supprimer l’activité « ${event.title} » ?`)) void run(() => deleteEvent(event.id), 'Activité supprimée.');
+                }}
+              >
+                Supprimer
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}

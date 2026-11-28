@@ -1,18 +1,20 @@
 import { Container } from '@/components/ui/Container';
 import { ASSOCIATION_INFO } from '@/data/association';
+import { useSiteImage } from '@/hooks/useSiteImage';
 
 /**
  * Origine et évolution de l'association.
  * Texte limité aux faits vérifiés (fondation, terrain, affiliations, rucher du Golf).
  */
 export function HistorySection() {
+  const image = useSiteImage('association-history');
   return (
     <section id="histoire" aria-labelledby="history-heading" className="bg-white py-16 sm:py-24">
       <Container className="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
         <div className="order-last lg:order-first">
           <img
-            src="/images/hero/apiculteur-placeholder.svg"
-            alt="Illustration provisoire de l'histoire de l'association"
+            src={image.src}
+            alt={image.alt}
             loading="lazy"
             decoding="async"
             className="aspect-[4/5] w-full rounded-xl2 bg-cream-200 object-cover"

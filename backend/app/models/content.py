@@ -84,3 +84,19 @@ class GalleryImage(TimestampMixin, Base):
     status: Mapped[PhotoStatus] = mapped_column(Enum(PhotoStatus), nullable=False, default=PhotoStatus.PENDING)
 
     album: Mapped[GalleryAlbum] = relationship(back_populates="images")
+
+
+class SiteImage(TimestampMixin, Base):
+    """
+    Image affichée à un emplacement fixe d'une page (bannière, illustration).
+    Sans ligne pour un emplacement, le site affiche son image par défaut.
+    """
+
+    __tablename__ = "site_images"
+
+    # Valeur de SiteImageSlot, stockée en texte pour ajouter un emplacement sans migration d'enum
+    slot: Mapped[str] = mapped_column(String(50), primary_key=True)
+    src_path: Mapped[str] = mapped_column(String(300), nullable=False)
+    alt: Mapped[str] = mapped_column(String(300), nullable=False)
+    width: Mapped[int] = mapped_column(Integer, nullable=False)
+    height: Mapped[int] = mapped_column(Integer, nullable=False)

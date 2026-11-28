@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-labelledby="t d">
   <title id="t">Photo en attente</title>
   <desc id="d">Emplacement réservé à une photographie qui n'a pas encore été fournie ou autorisée par l'association.</desc>
-  <rect width="800" height="600" fill="#EEE6D5" />
+  <rect width="800" height="600" fill="#FBF3DC" />
   <g fill="none" stroke="#C58B2B" stroke-width="3" opacity="0.8">
     <polygon points="400,220 460,255 460,325 400,360 340,325 340,255" />
   </g>

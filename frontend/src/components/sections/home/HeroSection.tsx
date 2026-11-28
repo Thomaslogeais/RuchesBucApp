@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
 import { JoinButton } from '@/components/ui/JoinButton';
+import { useSiteImage } from '@/hooks/useSiteImage';
 
 /**
  * Section "hero" de la page d'accueil.
@@ -13,6 +14,7 @@ import { JoinButton } from '@/components/ui/JoinButton';
  * car elle constitue le Largest Contentful Paint (LCP) de la page.
  */
 export function HeroSection() {
+  const image = useSiteImage('home-hero');
   return (
     <section className="relative overflow-hidden bg-cream-100 py-14 sm:py-20 lg:min-h-[600px] lg:py-0">
       <Container className="grid items-center gap-10 lg:grid-cols-2 lg:gap-8 lg:py-20">
@@ -50,8 +52,8 @@ export function HeroSection() {
             }}
           >
             <img
-              src="/images/hero/apiculteur-placeholder.svg"
-              alt="Apiculteur manipulant un cadre de ruche au rucher de l'association"
+              src={image.src}
+              alt={image.alt}
               className="h-full w-full object-cover"
               // Image prioritaire : elle constitue le LCP de la page d'accueil.
               fetchPriority="high"

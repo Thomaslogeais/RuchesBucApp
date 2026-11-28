@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Resource } from '@/types/resources';
-import { localResourceService } from '@/services/resourceService';
+import { resourceService } from '@/services/resourceService';
 
 interface UseResourcesResult {
   resources: Resource[];
@@ -21,9 +21,9 @@ export function useResources(): UseResourcesResult {
     setIsLoading(true);
     setError(null);
 
-    localResourceService
+    resourceService
       .getResources()
-      .then((data) => {
+      .then((data: Resource[]) => {
         if (!cancelled) {
           setResources(data);
           setIsLoading(false);

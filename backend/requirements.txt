@@ -7,6 +7,13 @@ alembic==1.20.1
 email-validator==2.4.0
 slowapi==0.1.10
 httpx==0.28.1
+argon2-cffi==25.1.0
+pillow==11.3.0
+python-multipart==0.0.20
+# Stockage Cloudflare R2 (API S3, production)
+boto3==1.40.40
+# Driver PostgreSQL (production)
+psycopg[binary]==3.2.9
 
 # Développement et tests
 pytest==9.2.0

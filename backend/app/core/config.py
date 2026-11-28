@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["development", "test", "production"]
@@ -50,6 +50,29 @@ class Settings(BaseSettings):
     member_cookie_secure: bool = True
     # Fichiers privés : emplacement hors du dossier public (jamais servi statiquement)
     private_files_dir: str = "./private_files"
+    # ─── Administration (rôle distinct de l'espace adhérents) ───
+    # Hash Argon2id du mot de passe administrateur. Jamais de mot de passe dans le frontend.
+    admin_password_hash: str | None = None
+    admin_session_ttl_hours: int = Field(default=4, ge=1, le=12)
+    admin_session_idle_minutes: int = Field(default=30, ge=5, le=240)
+    admin_cookie_name: str = "rdb_admin_session"
+    # Taille maximale d'un envoi de fichier (octets)
+    upload_max_bytes: int = Field(default=10 * 1024 * 1024, ge=1024)
+    # Dossier local des photos publiées (images uniquement) — stockage « local »
+    public_media_dir: str = "./public_media"
+
+    # ─── Stockage des fichiers ───
+    # « local » : dossiers ci-dessus (développement). « r2 » : bucket Cloudflare R2 privé (production).
+    storage_backend: Literal["local", "r2"] = "local"
+    r2_account_id: str | None = None
+    r2_access_key_id: str | None = None
+    r2_secret_access_key: str | None = None
+    r2_bucket: str | None = None
+
+    # ─── Relais Cloudflare Pages → API ───
+    # Secret partagé avec la fonction Cloudflare qui relaie /api et /media. Quand il est défini,
+    # toute requête sans ce secret est refusée (sauf /api/health) : l'API n'est joignable que par le site.
+    proxy_shared_secret: str | None = None
     # Limitation des tentatives de connexion
     login_rate_limit: str = "5/minute"
     login_max_failures: int = Field(default=5, ge=1, le=50)
@@ -62,6 +85,48 @@ class Settings(BaseSettings):
         if "*" in origins:
             raise ValueError("CORS : le joker '*' est interdit, listez les origines explicitement.")
         return value
+
+    @field_validator("database_url")
+    @classmethod
+    def _normalize_database_url(cls, value: str) -> str:
+        """
+        Render et d'autres hébergeurs fournissent 'postgres://' ou 'postgresql://'.
+        SQLAlchemy avec le driver psycopg attend 'postgresql+psycopg://'.
+        """
+        if value.startswith("postgres://"):
+            return "postgresql+psycopg://" + value[len("postgres://"):]
+        if value.startswith("postgresql://"):
+            return "postgresql+psycopg://" + value[len("postgresql://"):]
+        return value
+
+    @model_validator(mode="after")
+    def _enforce_production_safety(self) -> "Settings":
+        """
+        En production, l'application refuse de démarrer si une protection est désactivée.
+        Ce garde-fou évite une mise en ligne accidentelle avec une configuration de développement.
+        """
+        if self.app_env != "production":
+            return self
+        problems: list[str] = []
+        if not self.member_cookie_secure:
+            problems.append("MEMBER_COOKIE_SECURE doit être true en production")
+        if not self.admin_password_hash:
+            problems.append("ADMIN_PASSWORD_HASH est requis en production")
+        if not self.member_password_hash:
+            problems.append("MEMBER_PASSWORD_HASH est requis en production")
+        if not self.cors_origin_list or any(o.startswith("http://") for o in self.cors_origin_list):
+            problems.append("CORS_ORIGINS doit lister des origines HTTPS uniquement")
+        if "sqlite" in self.database_url:
+            problems.append("DATABASE_URL doit pointer vers PostgreSQL en production")
+        if self.storage_backend != "r2":
+            problems.append("STORAGE_BACKEND doit valoir r2 en production (le disque du serveur n'est pas conservé)")
+        elif not all([self.r2_account_id, self.r2_access_key_id, self.r2_secret_access_key, self.r2_bucket]):
+            problems.append("R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY et R2_BUCKET sont requis")
+        if not self.proxy_shared_secret or len(self.proxy_shared_secret) < 32:
+            problems.append("PROXY_SHARED_SECRET (32 caractères minimum) est requis en production")
+        if problems:
+            raise ValueError("Configuration de production invalide : " + " ; ".join(problems))
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:

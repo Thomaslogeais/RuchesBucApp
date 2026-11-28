@@ -1,0 +1,13 @@
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+tests
+data
+private_files
+public_media
+.env
+*.log
+.env.*
+!.env.example
+*.db

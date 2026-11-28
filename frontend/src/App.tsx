@@ -2,10 +2,6 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 
 // Layout
 import { MainLayout } from '@/components/layout/MainLayout';
-import { AdminLayout } from '@/components/layout/AdminLayout';
-
-// Guard admin
-import { ProtectedRoute } from '@/features/admin/components/ProtectedRoute';
 
 // Pages publiques
 import { HomePage } from '@/pages/HomePage';
@@ -13,7 +9,6 @@ import { AssociationPage } from '@/pages/AssociationPage';
 import { ActivitesPage } from '@/pages/ActivitesPage';
 import { RessourcesPage } from '@/pages/RessourcesPage';
 import { RecipeDetailPage } from '@/pages/RecipeDetailPage';
-import { GalleryAlbumPage } from '@/pages/GalleryAlbumPage';
 import { GaleriePage } from '@/pages/GaleriePage';
 import { NousRejoindre } from '@/pages/NousRejoindre';
 import { ContactPage } from '@/pages/ContactPage';
@@ -27,14 +22,9 @@ import { NotFoundPage } from '@/pages/NotFoundPage';
 // Page dev-only (design system)
 import { DesignSystemPage } from '@/pages/dev/DesignSystemPage';
 
-// Pages admin
+// Pages admin (connexion serveur, aucun mot de passe dans le frontend)
 import { AdminLoginPage } from '@/pages/admin/AdminLoginPage';
-import { AdminDashboard } from '@/pages/admin/AdminDashboard';
-import { AdminActualitesPage } from '@/pages/admin/AdminActualitesPage';
-import { AdminEvenementsPage } from '@/pages/admin/AdminEvenementsPage';
-import { AdminGaleriePage } from '@/pages/admin/AdminGaleriePage';
-import { AdminDocumentsPage } from '@/pages/admin/AdminDocumentsPage';
-import { AdminBureauPage } from '@/pages/admin/AdminBureauPage';
+import { AdminContentPage } from '@/pages/admin/AdminContentPage';
 
 const router = createBrowserRouter([
   // ─── Routes publiques ──────────────────────────────────────────────────────
@@ -48,7 +38,6 @@ const router = createBrowserRouter([
       { path: 'ressources', element: <RessourcesPage /> },
       { path: 'ressources/recettes/:id', element: <RecipeDetailPage /> },
       { path: 'galerie', element: <GaleriePage /> },
-      { path: 'galerie/:albumId', element: <GalleryAlbumPage /> },
       { path: 'nous-rejoindre', element: <NousRejoindre /> },
       { path: 'contact', element: <ContactPage /> },
       { path: 'adherents', element: <AdherentsPage /> },
@@ -73,24 +62,8 @@ const router = createBrowserRouter([
     element: <AdminLoginPage />,
   },
 
-  // ─── Routes admin protégées ────────────────────────────────────────────────
-  {
-    path: '/admin',
-    element: <ProtectedRoute />,
-    children: [
-      {
-        element: <AdminLayout />,
-        children: [
-          { path: 'dashboard', element: <AdminDashboard /> },
-          { path: 'actualites', element: <AdminActualitesPage /> },
-          { path: 'evenements', element: <AdminEvenementsPage /> },
-          { path: 'galerie', element: <AdminGaleriePage /> },
-          { path: 'documents', element: <AdminDocumentsPage /> },
-          { path: 'bureau', element: <AdminBureauPage /> },
-        ],
-      },
-    ],
-  },
+  // ─── Administration : la protection réelle est côté serveur (cookie + CSRF) ───
+  { path: '/admin/documents', element: <AdminContentPage /> },
 ]);
 
 export function App() {

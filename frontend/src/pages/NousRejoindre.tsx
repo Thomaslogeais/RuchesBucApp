@@ -3,12 +3,14 @@ import { usePageMeta } from '@/hooks/usePageMeta';
 import { Container } from '@/components/ui/Container';
 import { MembershipForm } from '@/components/sections/contact/MembershipForm';
 import { MEMBERSHIP_STEPS, MEMBERSHIP_FAQ } from '@/data/membership';
+import { useSiteImage } from '@/hooks/useSiteImage';
 
 /**
  * Page « Nous rejoindre ». Aucun tarif ni période d'inscription n'est affiché :
  * ces informations ne sont pas publiées par l'association.
  */
 export function NousRejoindre() {
+  const image = useSiteImage('join-hero');
   usePageMeta({
     title: 'Nous rejoindre',
     description:
@@ -30,8 +32,8 @@ export function NousRejoindre() {
             </p>
           </div>
           <img
-            src="/images/hero/apiculteur-placeholder.svg"
-            alt="Illustration provisoire : une découverte de l'apiculture au rucher"
+            src={image.src}
+            alt={image.alt}
             width={800}
             height={900}
             loading="lazy"

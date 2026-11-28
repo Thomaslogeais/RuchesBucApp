@@ -1,0 +1,261 @@
+import type { SiteImageSlot } from '@/types/siteImages';
+import type { EventCategory as EventCategoryType } from '@/types/events';
+import type { SiteImageDto } from '@/services/siteImageService';
+import { apiRequest, ApiClientError, API_BASE_URL } from '@/services/api';
+
+/**
+ * Service d'administration. Le mot de passe admin n'est JAMAIS dans le frontend : il est
+ * saisi une fois, envoyé au serveur, et la session est un cookie HttpOnly. Le jeton CSRF
+ * est gardé en mémoire uniquement et joint à chaque écriture.
+ */
+
+let csrfToken: string | null = null;
+
+export interface AdminSession {
+  authenticated: boolean;
+  csrfToken: string | null;
+}
+
+interface AdminSessionDto {
+  authenticated: boolean;
+  csrf_token: string | null;
+}
+
+function toSession(dto: AdminSessionDto): AdminSession {
+  csrfToken = dto.csrf_token;
+  return { authenticated: dto.authenticated, csrfToken: dto.csrf_token };
+}
+
+export async function getAdminSession(signal?: AbortSignal): Promise<AdminSession> {
+  try {
+    return toSession(await apiRequest<AdminSessionDto>('/admin/session', { signal }));
+  } catch (error) {
+    if (error instanceof ApiClientError && error.status === 401) {
+      csrfToken = null;
+      return { authenticated: false, csrfToken: null };
+    }
+    throw error;
+  }
+}
+
+export async function loginAdmin(password: string): Promise<AdminSession> {
+  return toSession(await apiRequest<AdminSessionDto>('/admin/login', { method: 'POST', body: { password } }));
+}
+
+export async function logoutAdmin(): Promise<void> {
+  try {
+    await apiRequest<AdminSessionDto>('/admin/logout', {
+      method: 'POST',
+      headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : undefined,
+    });
+  } finally {
+    csrfToken = null;
+  }
+}
+
+function requireCsrf(): string {
+  if (!csrfToken) {
+    throw new ApiClientError('http', 'Session administrateur expirée. Reconnectez-vous.', 401, 'unauthenticated');
+  }
+  return csrfToken;
+}
+
+export interface AlbumInput {
+  title: string;
+  description: string;
+  album_date?: string;
+  season?: string;
+  category: 'rucher' | 'formation' | 'recolte' | 'evenement' | 'chantier';
+  visibility: 'public' | 'members' | 'draft';
+}
+
+export async function createAlbum(input: AlbumInput): Promise<{ id: number }> {
+  return apiRequest<{ id: number }>('/admin/albums', {
+    method: 'POST',
+    body: input,
+    headers: { 'X-CSRF-Token': requireCsrf() },
+  });
+}
+
+/** Envoi multipart : le navigateur règle lui-même l'en-tête Content-Type avec la frontière. */
+export async function uploadPhoto(albumId: number, file: File, alt: string, caption?: string): Promise<{ id: number; status: string }> {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('alt', alt);
+  if (caption) form.append('caption', caption);
+
+  return sendMultipart(`/admin/albums/${String(albumId)}/photos`, 'POST', form);
+}
+
+export async function uploadResource(form: FormData): Promise<{ id: number; is_available: boolean }> {
+  return sendMultipart('/admin/resources', 'POST', form);
+}
+
+export type Visibility = 'public' | 'members' | 'draft';
+export type ResourceCategory = 'guides' | 'documentation' | 'livres' | 'videos' | 'liens';
+export type GalleryCategory = AlbumInput['category'];
+
+export interface AdminResource {
+  id: number;
+  title: string;
+  description: string | null;
+  category: ResourceCategory;
+  type: string;
+  visibility: Visibility;
+  is_available: boolean;
+}
+
+export interface AdminPhoto {
+  id: number;
+  alt: string;
+  caption: string | null;
+  status: 'authorized' | 'pending';
+  src_path: string | null;
+  thumbnail_path: string | null;
+}
+
+export interface AdminAlbum {
+  id: number;
+  title: string;
+  description: string;
+  album_date: string | null;
+  season: string | null;
+  category: GalleryCategory;
+  visibility: Visibility;
+  photos: AdminPhoto[];
+}
+
+export interface AdminContent {
+  albums: AdminAlbum[];
+  resources: AdminResource[];
+}
+
+export async function getAdminContent(): Promise<AdminContent> {
+  return apiRequest<AdminContent>('/admin/content');
+}
+
+export async function updateResource(
+  id: number,
+  patch: Partial<Pick<AdminResource, 'visibility' | 'title' | 'description' | 'category'>>,
+): Promise<void> {
+  await apiRequest(`/admin/resources/${String(id)}`, { method: 'PATCH', body: patch, headers: { 'X-CSRF-Token': requireCsrf() } });
+}
+
+export async function deleteResource(id: number): Promise<void> {
+  await apiRequest(`/admin/resources/${String(id)}`, { method: 'DELETE', headers: { 'X-CSRF-Token': requireCsrf() } });
+}
+
+export async function replaceResourceFile(id: number, file: File): Promise<void> {
+  const form = new FormData();
+  form.append('file', file);
+  await sendMultipart(`/admin/resources/${String(id)}/file`, 'PUT', form);
+}
+
+export async function deletePhoto(id: number): Promise<void> {
+  await apiRequest(`/admin/photos/${String(id)}`, { method: 'DELETE', headers: { 'X-CSRF-Token': requireCsrf() } });
+}
+
+export async function updatePhoto(
+  id: number,
+  patch: Partial<{ alt: string; caption: string; status: 'authorized' | 'pending' }>,
+): Promise<void> {
+  await apiRequest(`/admin/photos/${String(id)}`, { method: 'PATCH', body: patch, headers: { 'X-CSRF-Token': requireCsrf() } });
+}
+
+/** Remplace l'image d'une photo : elle repasse « en attente » côté serveur. */
+export async function replacePhotoFile(id: number, file: File): Promise<void> {
+  const form = new FormData();
+  form.append('file', file);
+  await sendMultipart(`/admin/photos/${String(id)}/file`, 'PUT', form);
+}
+
+export async function updateAlbum(
+  id: number,
+  patch: Partial<Pick<AdminAlbum, 'title' | 'description' | 'visibility' | 'category'>>,
+): Promise<void> {
+  await apiRequest(`/admin/albums/${String(id)}`, { method: 'PATCH', body: patch, headers: { 'X-CSRF-Token': requireCsrf() } });
+}
+
+export async function deleteAlbum(id: number): Promise<void> {
+  await apiRequest(`/admin/albums/${String(id)}`, { method: 'DELETE', headers: { 'X-CSRF-Token': requireCsrf() } });
+}
+
+// ─── Images des pages du site ────────────────────────────────────────────────
+
+export async function getAdminSiteImages(): Promise<SiteImageDto[]> {
+  return apiRequest<SiteImageDto[]>('/admin/site-images');
+}
+
+export async function replaceSiteImage(slot: SiteImageSlot, file: File, alt: string): Promise<void> {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('alt', alt);
+  await sendMultipart(`/admin/site-images/${slot}`, 'PUT', form);
+}
+
+async function sendMultipart<T>(path: string, method: 'POST' | 'PUT', form: FormData): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method,
+      body: form,
+      credentials: 'include',
+      headers: { 'X-CSRF-Token': requireCsrf() },
+    });
+  } catch {
+    throw new ApiClientError('network', 'Impossible de joindre le serveur. Vérifiez votre connexion.');
+  }
+  return parseMultipartResponse<T>(response);
+}
+
+async function parseMultipartResponse<T>(response: Response): Promise<T> {
+  if (response.ok) {
+    return (await response.json()) as T;
+  }
+  let message = 'L’envoi a échoué. Vérifiez le fichier et réessayez.';
+  try {
+    const data = (await response.json()) as { error?: { message?: string } };
+    if (data.error?.message) message = data.error.message;
+  } catch {
+    // Corps non JSON : on garde le message générique
+  }
+  throw new ApiClientError('http', message, response.status);
+}
+
+// ─── Événements (planning des activités) ─────────────────────────────────────
+
+export type EventCategory = EventCategoryType;
+
+export interface AdminEvent {
+  id: number;
+  title: string;
+  description: string;
+  /** Jour au format AAAA-MM-JJ */
+  start_date: string;
+  end_date: string | null;
+  location: string | null;
+  category: EventCategory;
+  visibility: Visibility;
+}
+
+export type AdminEventInput = Omit<AdminEvent, 'id'>;
+
+export async function getAdminEvents(): Promise<AdminEvent[]> {
+  return apiRequest<AdminEvent[]>('/admin/events');
+}
+
+export async function createEvent(input: AdminEventInput): Promise<AdminEvent> {
+  return apiRequest<AdminEvent>('/admin/events', { method: 'POST', body: input, headers: { 'X-CSRF-Token': requireCsrf() } });
+}
+
+export async function updateEvent(id: number, patch: Partial<AdminEventInput>): Promise<AdminEvent> {
+  return apiRequest<AdminEvent>(`/admin/events/${String(id)}`, {
+    method: 'PATCH',
+    body: patch,
+    headers: { 'X-CSRF-Token': requireCsrf() },
+  });
+}
+
+export async function deleteEvent(id: number): Promise<void> {
+  await apiRequest(`/admin/events/${String(id)}`, { method: 'DELETE', headers: { 'X-CSRF-Token': requireCsrf() } });
+}

@@ -1,8 +1,6 @@
 import re
-from pathlib import Path
 
 from fastapi import APIRouter, Depends, Response
-from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -13,6 +11,7 @@ from app.dependencies.member import get_current_member_session
 from app.models.content import Resource
 from app.models.enums import Visibility
 from app.models.session import MemberSession
+from app.services.storage import StorageKeyError, get_storage, private_key
 
 router = APIRouter()
 
@@ -21,23 +20,20 @@ router = APIRouter()
 SAFE_FILENAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ -]{0,120}$")
 
 
-def _private_root(settings: Settings) -> Path:
-    return Path(settings.private_files_dir).resolve()
-
-
-def _resolve_private_file(settings: Settings, filename: str) -> Path:
+def read_private_document(settings: Settings, filename: str) -> bytes:
     """
-    Résout un fichier privé en garantissant qu'il reste dans le dossier privé.
-    Double contrôle : nom validé par expression régulière, puis chemin résolu
-    vérifié comme descendant du dossier racine.
+    Lit un document privé par son nom stocké en base. Le nom est validé (expression régulière,
+    pas de séparateur ni de "..") avant tout accès au stockage.
     """
-    if not SAFE_FILENAME.fullmatch(filename) or ".." in filename:
+    if not SAFE_FILENAME.fullmatch(filename) or ".." in filename or "/" in filename or "\\" in filename:
         raise ApiError(404, "not_found", "Document introuvable.")
-    root = _private_root(settings)
-    candidate = (root / filename).resolve()
-    if root not in candidate.parents or not candidate.is_file():
+    try:
+        data = get_storage(settings).read(private_key(filename))
+    except StorageKeyError as exc:
+        raise ApiError(404, "not_found", "Document introuvable.") from exc
+    if data is None:
         raise ApiError(404, "not_found", "Document introuvable.")
-    return candidate
+    return data
 
 
 def _no_cache_headers(response: Response) -> None:
@@ -77,7 +73,7 @@ def member_document(
     session: MemberSession = Depends(get_current_member_session),
     settings: Settings = Depends(get_settings),
     db: Session = Depends(get_db),
-) -> FileResponse:
+) -> Response:
     """
     Téléchargement d'un document privé par identifiant de ressource. L'autorisation est vérifiée
     à chaque requête (session) ; le nom de fichier n'est jamais fourni par le client.
@@ -95,10 +91,12 @@ def member_document(
     raw_path = resource.file_path
     if "/" in raw_path or "\\" in raw_path or ".." in raw_path:
         raise ApiError(404, "not_found", "Document introuvable.")
-    path = _resolve_private_file(settings, raw_path)
-    # Les en-têtes doivent être posés sur la réponse effectivement renvoyée (FileResponse
-    # ignore ceux du paramètre Response injecté par FastAPI)
-    file_response = FileResponse(path, filename=path.name, media_type="application/octet-stream")
+    data = read_private_document(settings, raw_path)
+    file_response = Response(
+        content=data,
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": f'attachment; filename="document-{resource.id}.pdf"'},
+    )
     file_response.headers["Cache-Control"] = "private, no-store, max-age=0"
     file_response.headers["Pragma"] = "no-cache"
     file_response.headers["X-Content-Type-Options"] = "nosniff"

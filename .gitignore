@@ -8,12 +8,13 @@ build/
 **/dist/
 
 # ─── Environnement (SECRETS — ne jamais committer) ────────────────────────────
+# Tous les .env, à tous les niveaux ; seuls les modèles .env.example sont versionnés
 .env
-.env.local
-.env.*.local
-frontend/.env
-frontend/.env.local
-frontend/.env.*.local
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
 
 # ─── Logs ────────────────────────────────────────────────────────────────────
 *.log
@@ -43,7 +44,7 @@ Thumbs.db
 # ─── Vitest ──────────────────────────────────────────────────────────────────
 .vitest-cache/
 
-# ─── Python (backend futur) ──────────────────────────────────────────────────
+# ─── Python (backend) ────────────────────────────────────────────────────────
 __pycache__/
 *.py[cod]
 *$py.class
@@ -60,3 +61,29 @@ env/
 *.db
 *.sqlite
 *.sqlite3
+
+# ─── Fichiers envoyés par l'administration (photos, PDF) ─────────────────────
+# Données réelles : stockées dans Cloudflare R2 en production, jamais dans Git
+backend/public_media/
+backend/private_files/
+backend/data/
+public_media/
+private_files/
+
+# ─── Tests backend ───────────────────────────────────────────────────────────
+backend/tests/.tmp/
+.coverage
+htmlcov/
+
+# ─── Cloudflare (outil wrangler) ──────────────────────────────────────────────
+.wrangler/
+.dev.vars
+
+# ─── Claude Code / outils IA (réglages locaux) ───────────────────────────────
+.claude/settings.local.json
+
+# ─── Fichiers temporaires de scripts ─────────────────────────────────────────
+*.flag
+code422.txt
+contact_check.json
+install.bat

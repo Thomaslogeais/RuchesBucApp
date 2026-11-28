@@ -1,12 +1,14 @@
 import { Button } from '@/components/ui/Button';
 import { JoinButton } from '@/components/ui/JoinButton';
 import { Container } from '@/components/ui/Container';
+import { useSiteImage } from '@/hooks/useSiteImage';
 
 /**
  * Hero éditorial de la page « L'association ».
  * Photographie : placeholder local explicite en attendant une photo autorisée de l'association.
  */
 export function AssociationHero() {
+  const image = useSiteImage('association-hero');
   return (
     <section className="relative overflow-hidden bg-cream-100 py-14 sm:py-20 lg:py-24">
       <Container className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
@@ -29,8 +31,8 @@ export function AssociationHero() {
         </div>
         <div className="relative mx-auto w-full max-w-md lg:max-w-none">
           <img
-            src="/images/hero/apiculteur-placeholder.svg"
-            alt="Adhérents de l'association au travail sur un cadre de ruche (illustration provisoire)"
+            src={image.src}
+            alt={image.alt}
             className="aspect-[4/5] w-full object-cover"
             style={{
               maskImage: 'radial-gradient(ellipse 72% 78% at 50% 48%, black 60%, transparent 100%)',

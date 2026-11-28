@@ -11,7 +11,7 @@ export function JoinCtaSection() {
         <h2 id="join-heading" className="font-display text-3xl font-semibold text-white sm:text-4xl">
           Et si vous deveniez apiculteur&nbsp;?
         </h2>
-        <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-cream-100/80">
+        <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-cream-100/90">
           Débutant ou passionné, venez partager l&apos;aventure avec nous : formations, ruchers
           collectifs et entraide entre adhérents vous attendent à Buc.
         </p>

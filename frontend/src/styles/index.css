@@ -86,7 +86,7 @@
   }
 
   .eyebrow {
-    @apply text-xs font-semibold uppercase tracking-[0.2em] text-honey-600;
+    @apply text-xs font-semibold uppercase tracking-[0.2em] text-honey-700;
   }
 
   /* ─── Lien de saut au contenu (accessibilité clavier) ──────────────── */

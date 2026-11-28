@@ -116,7 +116,37 @@ def login(db: Session, settings: Settings, password: str, client_key: str) -> Is
     return IssuedSession(token=token, csrf_token=csrf, expires_at=expires)
 
 
-def find_valid_session(db: Session, settings: Settings, token: str | None) -> MemberSession | None:
+def login_admin(db: Session, settings: Settings, password: str, client_key: str) -> IssuedSession:
+    """
+    Connexion administrateur : même mécanisme que l'espace adhérents (Argon2id, verrouillage,
+    session serveur), mais avec son propre hash, son propre cookie et une durée plus courte.
+    """
+    _check_lockout(db, client_key, settings)
+    if not verify_password(settings.admin_password_hash, password):
+        _record_failure(db, client_key, settings)
+        raise LoginRejectedError(GENERIC_LOGIN_ERROR)
+    _reset_failures(db, client_key)
+
+    token = generate_session_token()
+    csrf = generate_csrf_token()
+    now = _now()
+    expires = now + timedelta(hours=settings.admin_session_ttl_hours)
+    db.add(
+        MemberSession(
+            token_hash=hash_token(token),
+            csrf_token=csrf,
+            created_at=now,
+            last_seen_at=now,
+            expires_at=expires,
+            password_version=get_password_version(db),
+            role="admin",
+        )
+    )
+    db.commit()
+    return IssuedSession(token=token, csrf_token=csrf, expires_at=expires)
+
+
+def find_valid_session(db: Session, settings: Settings, token: str | None, role: str = "member") -> MemberSession | None:
     """
     Retourne la session si elle est valide : non révoquée, non expirée, non inactive,
     et créée avec la version courante du mot de passe. Sinon None.
@@ -124,13 +154,14 @@ def find_valid_session(db: Session, settings: Settings, token: str | None) -> Me
     if not token:
         return None
     session = db.scalars(select(MemberSession).where(MemberSession.token_hash == hash_token(token))).first()
-    if session is None or session.revoked_at is not None:
+    if session is None or session.revoked_at is not None or session.role != role:
         return None
 
     now = _now()
     if _as_utc(session.expires_at) <= now:
         return None
-    idle_limit = _as_utc(session.last_seen_at) + timedelta(minutes=settings.member_session_idle_minutes)
+    idle_minutes = settings.admin_session_idle_minutes if role == "admin" else settings.member_session_idle_minutes
+    idle_limit = _as_utc(session.last_seen_at) + timedelta(minutes=idle_minutes)
     if idle_limit <= now:
         return None
     if session.password_version != get_password_version(db):
