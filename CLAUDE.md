@@ -1,169 +1,100 @@
-# CLAUDE.md — Les Ruches de Buc
+# Règles communes à tous mes projets
 
-Fichier de référence pour les agents IA travaillant sur ce projet.
-Lire entièrement avant toute intervention.
+Ce fichier décrit la stack et les conventions que mes projets suivent **par défaut**. Respecte-les sans que j'aie à le redemander.
+
+La stack est une **base commune, pas un carcan** : chaque projet a ses besoins, et certains choix peuvent s'en écarter. Une exception est acceptable si elle est **décidée avec moi** et **documentée** dans la section « Ce projet » en fin de fichier (quoi, pourquoi). Si une demande semble exiger autre chose que la stack, explique pourquoi et propose une solution avant d'en sortir.
+
+## Contraintes non négociables
+
+1. **Gratuit** : tout doit tenir dans les offres gratuites, sans carte bancaire si possible. Les seuls coûts acceptés sont le nom de domaine et les frais Stripe sur les ventes.
+2. **Rien ne se met en pause** : aucun service qui s'endort ou se suspend faute de visites. Sont donc exclus Render (offre gratuite), Supabase (offre gratuite), Railway, Heroku et tout service qu'il faudrait « réveiller » avec un ping. Pas d'UptimeRobot ni de cron de maintien en vie.
+3. **Une seule stack** pour tous les projets (ci-dessous). Pas de nouvelle technologie sans mon accord.
+
+## La stack
+
+| Besoin | Outil |
+|---|---|
+| Langage | TypeScript partout, en mode strict |
+| Interface | React + Vite |
+| Hébergement du site et de l'API | Cloudflare Workers, avec les fichiers statiques servis par Workers (static assets) |
+| API | Hono, dans le même Worker que le site, sous `/api` |
+| Base de données | Cloudflare D1, via Drizzle ORM, avec des migrations versionnées |
+| Connexion (si le projet a des comptes) | Better Auth avec ses tables dans D1 : **code à usage unique par e-mail** et **Google**. Pas de mot de passe. |
+| Envoi d'e-mails | Un service d'envoi avec une offre gratuite (Resend par exemple), appelé depuis le Worker |
+| Fichiers (images envoyées, documents) | Cloudflare R2 |
+| Tâches planifiées | Cron Triggers de Workers |
+| Paiement | Stripe Checkout + webhook vérifié |
+| Code et déploiement | GitHub, avec un déploiement automatique sur Cloudflare à chaque push sur `main` |
+| Outil en ligne de commande | `wrangler` ; configuration dans `wrangler.jsonc` |
+
+Avant d'utiliser une bibliothèque ou une commande, vérifie dans sa documentation actuelle comment elle fonctionne sur Cloudflare Workers. Les API changent : ne te fie pas à ta mémoire.
+
+## Limites du plan gratuit à respecter dans le code
+
+- Workers : 100 000 requêtes par jour sur tout le compte, **10 ms de temps CPU par requête** et 50 sous-requêtes par requête. Les fichiers statiques ne comptent pas.
+  - Pas de calcul lourd dans une requête : ni traitement d'image, ni génération de PDF, ni boucle sur des milliers de lignes.
+  - Pas de hachage de mot de passe, trop coûteux pour la limite de CPU. D'où la connexion par code e-mail et Google.
+- D1 : 10 bases, 500 Mo par base, 5 Go au total, 5 millions de lignes lues et 100 000 écrites par jour. Indexe les colonnes filtrées et pagine les listes.
+- Pas de serveur qui tourne en continu, pas de WebSocket maintenu, pas de système de fichiers local : tout ce qui doit durer va dans D1 ou R2.
+
+Si une fonctionnalité ne rentre vraiment pas dans ces limites, arrête-toi et propose-moi des options. N'en choisis pas une toi-même.
+
+## Conventions
+
+- Arborescence : `src/client` (React), `src/server` (Hono, auth, logique), `src/db` (schéma Drizzle), `migrations/`.
+- Secrets dans `wrangler secret` ; en local dans `.dev.vars`, jamais commité ; un `.dev.vars.example` documenté.
+- Ne jamais faire confiance au navigateur pour un prix, un droit d'accès ou un identifiant d'utilisateur : tout est revérifié côté serveur.
+- Interface en français, responsive, accessible au clavier.
+- `README.md` en français : lancer en local, variables à remplir, déployer.
+- Travaille sur une branche, fais des commits petits et clairs, et demande-moi avant de pousser sur `main` ou de toucher à la production.
 
 ---
 
-## 1. Contexte
+# Ce projet : Les Ruches de Buc
 
-**Les Ruches de Buc** — Association Loi 1901, apiculture de loisir.
-Site associatif (pas une boutique). Source officielle : https://ruchesdebuc.jimdofree.com/
+## Contexte
+
+**Les Ruches de Buc** : association loi 1901, apiculture de loisir. Site associatif (**pas une boutique**).
+Source officielle de l'ancien site : https://ruchesdebuc.jimdofree.com/
 
 | Champ | Valeur |
 |---|---|
-| Email | ruchesdebuc@gmail.com |
+| E-mail | ruchesdebuc@gmail.com |
 | N° NAPI | A5068320 |
 | Localisation | Buc, 78530, Yvelines, France |
 | Affiliations | SIARP, GDSAIF |
 | Fondation | Avril 2019 |
 
----
+Fonctionnalités : pages publiques (accueil, association, activités, ressources, galerie, nous rejoindre, contact, mentions légales, confidentialité), **espace adhérents** (documents réservés), **administration** (activités, documents PDF, galerie photos, images des pages).
 
-## 2. Architecture
+## Exceptions à la stack commune (décidées avec moi)
 
-```
-les-ruches-de-buc/
-├── frontend/src/
-│   ├── components/ui/        # Composants réutilisables
-│   ├── components/layout/    # Header, Footer, Layout, AdminLayout
-│   ├── components/sections/  # Blocs de pages
-│   ├── pages/                # Pages publiques
-│   ├── pages/admin/          # Pages administration
-│   ├── features/admin/       # ProtectedRoute, hooks admin
-│   ├── hooks/                # Hooks partagés
-│   ├── services/             # Couche API (vide phase 1)
-│   ├── data/                 # Données statiques
-│   ├── types/                # Types TypeScript
-│   ├── utils/
-│   ├── styles/
-│   ├── App.tsx               # Routeur
-│   └── main.tsx
-├── references/
-├── CLAUDE.md
-├── README.md
-└── .gitignore
-```
-
----
-
-## 3. Stack
-
-React 18 + TypeScript 5 strict + Vite 6 + Tailwind CSS 3 + React Router 6
-Lucide React + Motion + Vitest 2 + Testing Library + ESLint 9 + Prettier 3
-Backend (phase 2) : Python + FastAPI + SQLAlchemy + SQLite/PostgreSQL
-
----
-
-## 4. Routes publiques
-
-`/` `/association` `/activites` `/ressources` `/galerie`
-`/nous-rejoindre` `/contact` `/adherents` `/mentions-legales`
-`/politique-de-confidentialite` `*` (404)
-
-## Routes admin (toutes protégées sauf `/admin`)
-
-`/admin` (login) `/admin/dashboard` `/admin/actualites`
-`/admin/evenements` `/admin/galerie` `/admin/documents` `/admin/bureau`
-
----
-
-## 5. Conventions
-
-**Nommage** : composants PascalCase, hooks `useXxx`, constantes SCREAMING_SNAKE_CASE
-**Langue** : code en anglais, UI en français
-**TypeScript** : strict total, `any` interdit, `import type` pour les types
-**React** : composants fonctionnels, exports nommés, HTML5 sémantique + aria
-**Imports** : alias `@/` obligatoire pour les imports internes
-
----
-
-## 6. Contraintes absolues
-
-- ❌ Ne jamais inventer des données sur l'association
-- ❌ Ne jamais committer `.env`
-- ❌ Ne jamais stocker de secrets dans le code
-- ❌ Ne pas modifier inutilement les fichiers existants
-- ✅ Données officielles uniquement dans `src/data/association.ts`
-
----
-
-## 7. Auth admin
-
-**Phase 1 (temporaire)** : `VITE_ADMIN_PASSWORD` comparé côté client, session dans
-`sessionStorage`. Hook `useAdminAuth`, guard `ProtectedRoute`.
-⚠️ Mot de passe visible dans le bundle JS. Ne pas protéger données sensibles.
-
-**Phase 2** : JWT via FastAPI + cookies httpOnly.
-
----
-
-## 8. Commandes (depuis `frontend/`)
-
-```bash
-npm install && npm run dev      # Installation + dev
-npm run typecheck               # TypeScript strict
-npm run lint                    # ESLint (0 warning)
-npm run format                  # Prettier
-npm run test                    # Vitest
-npm run build                   # Build production
-```
-
----
-
-## 9. Variables d'environnement
-
-| Variable | Description |
+| Exception | Pourquoi |
 |---|---|
-| `VITE_APP_ENV` | `development` ou `production` |
-| `VITE_ADMIN_PASSWORD` | ⚠️ Mot de passe admin temporaire |
-| `VITE_API_URL` | URL backend FastAPI (phase 2) |
+| **Pas de Better Auth, pas de comptes, pas de Google** | Aucune identification individuelle n'est nécessaire. |
+| **Deux mots de passe partagés** : un pour l'administration, un pour les adhérents (donné à chaque adhérent) | Fonctionnement voulu par l'association. Ils sont stockés comme **secrets Wrangler** et comparés en temps constant, **sans hachage** (pas de calcul coûteux, compatible avec la limite de 10 ms). Verrouillage après plusieurs échecs, stocké dans D1. Sessions par cookie HttpOnly + jeton CSRF pour les écritures. |
+| **Photos traitées dans le navigateur de l'admin** avant l'envoi | Le Worker ne peut pas traiter d'image (CPU). Le navigateur redimensionne, crée la miniature, corrige l'orientation et **supprime les métadonnées (GPS)** ; le serveur revérifie type et taille. |
+| **Pas de nom de domaine pour l'instant** | Le site tourne sur une adresse `*.workers.dev`. Sans domaine vérifié, Resend ne peut envoyer qu'à l'adresse du compte Resend. |
 
----
+## Règles absolues sur le contenu
 
-## 10. Roadmap
+- ❌ **Ne jamais inventer de données sur l'association.** Données officielles uniquement dans `src/client/data/association.ts` et les autres fichiers de `src/client/data/`.
+- ❌ Ne jamais committer `.dev.vars`, `.env` ou un secret ; aucun secret dans le code.
+- ❌ Ne pas modifier inutilement les fichiers existants.
+- ❌ Photos : jamais publiées sans **accord écrit** des personnes reconnaissables (statut « en attente » par défaut).
+- ❌ Photos des membres du bureau : à demander avec accord individuel.
+- ⚠️ Partenaires avec `publicMention: false` : ne pas afficher publiquement sans accord.
+- ⚠️ Saison 4 : `dataReliability: 'conflicting'`, chiffres à clarifier avec l'association.
+- ⚠️ Documents : un PDF n'est proposé au téléchargement que s'il est réellement présent dans R2.
 
-**Phase 1 ✅** : Architecture, routes, layout, pages temp, auth admin basique, tests, lint
-**Phase 1b ✅** : Audit de contenu Jimdo, migration de contenu, types TypeScript, données statiques
-**Phase 2** : Design final, contenu réel intégré dans les pages, backend FastAPI, auth JWT, CRUD admin, upload
-**Phase 3** : Espace adhérents, déploiement, CI/CD
+## Conventions de code propres au projet
 
----
+- Nommage : composants PascalCase, hooks `useXxx`, constantes SCREAMING_SNAKE_CASE.
+- Langue : code en anglais, interface en français.
+- TypeScript strict, `any` interdit, `import type` pour les types.
+- React : composants fonctionnels, exports nommés, HTML5 sémantique + aria.
+- Imports internes avec l'alias `@/`.
 
-## 11. Contenu et données (Phase 1b)
+## Références
 
-### Fichiers de référence (`references/`)
-| Fichier | Contenu |
-|---|---|
-| `content-audit.md` | Audit complet du site Jimdo — contenu extrait rubrique par rubrique |
-| `content-migration.md` | Correspondance Jimdo → nouvelle navigation + priorités |
-| `missing-content.md` | Liste de tout ce qui est à demander à l'association |
-
-### Fichiers de données (`src/data/`)
-| Fichier | Exporte | Statut |
-|---|---|---|
-| `association.ts` | `ASSOCIATION_INFO`, `ASSOCIATION_GOALS` | ✅ |
-| `apiary.ts` | `APIARIES` | ✅ |
-| `bureau.ts` | `BUREAU_MEMBERS` | ✅ — sans photos |
-| `seasons.ts` | `SEASONS`, `getLatestSeason()` | ✅ — S1 à S7 |
-| `partners.ts` | `PARTNERS`, `PUBLIC_PARTNERS`, `AFFILIATIONS` | ✅ — 9 partenaires |
-| `recipes.ts` | `RECIPES` | ✅ — 2 recettes |
-| `library.ts` | `BOOKS`, `LEARNING_RESOURCES` | ✅ — 6 livres + 5 ressources |
-| `events.ts` | `PUBLIC_EVENTS`, `UPCOMING_EVENTS`, `RECURRING_EVENTS` | ✅ |
-| `gallery.ts` | `GALLERY_MOMENTS`, `getMomentsBySeason()`, `GALLERY_SEASONS` | ✅ — légendes seules |
-| `documents.ts` | `PUBLIC_DOCUMENTS`, `AVAILABLE_DOCUMENTS` | ✅ — 12 docs (available: false) |
-| `navigation.ts` | `PUBLIC_NAV_LINKS`, `FOOTER_LEGAL_LINKS`, `ADMIN_NAV_ITEMS` | ✅ |
-
-### Types TypeScript (`src/types/`)
-| Fichier | Types |
-|---|---|
-| `index.ts` | `NavLink`, `PageMeta`, `AssociationInfo`, `Apiarysite` |
-| `admin.ts` | `Article`, `CalendarEvent`, `GalleryItem`, `Document`, `BureauMember`, `AdminAuthState`, `AdminNavItem` |
-| `content.ts` | `Apiary`, `Season`, `BureauMemberPublic`, `Partner`, `Recipe`, `Book`, `LearningResource`, `PublicEvent`, `GalleryMoment`, `PublicDocument` |
-
-### Règles sur les données
-- ❌ `available: false` sur tous les documents → PDFs à récupérer manuellement depuis Jimdo
-- ❌ `imageUrl` absent sur tous les `GalleryMoment` → photos à demander avec autorisation
-- ❌ `photoUrl` absent sur tous les `BureauMemberPublic` → photos à demander avec accord individuel
-- ⚠️ Saison 4 : `dataReliability: 'conflicting'` → chiffres à clarifier avec l'association
-- ⚠️ Partenaires avec `publicMention: false` → ne pas afficher publiquement sans accord
+`references/` : `content-audit.md` (audit du site Jimdo), `content-migration.md` (correspondance des rubriques), `missing-content.md` (contenus à demander à l'association), logo original.
