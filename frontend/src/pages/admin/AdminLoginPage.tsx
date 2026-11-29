@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import { loginAdmin, getAdminSession } from '@/services/adminService';
+import { ApiClientError } from '@/services/api';
 import { useEffect } from 'react';
 
 /** Connexion administrateur : le mot de passe est envoyé au serveur, jamais stocké ici. */
@@ -28,8 +29,20 @@ export function AdminLoginPage() {
       const state = await loginAdmin(password);
       setPassword('');
       setAuthenticated(state.authenticated);
-    } catch {
-      setError('Mot de passe incorrect ou accès temporairement bloqué.');
+    } catch (caught) {
+      // Distingue un refus du mot de passe d'un serveur injoignable (réveil de l'API, relais mal configuré…)
+      if (caught instanceof ApiClientError && caught.status === 401) {
+        setError(
+          'Mot de passe refusé. Après 5 essais ratés, la connexion est bloquée 15 minutes, même avec le bon mot de passe.',
+        );
+      } else if (caught instanceof ApiClientError && caught.status === 429) {
+        setError('Trop de tentatives. Patientez une minute avant de réessayer.');
+      } else if (caught instanceof ApiClientError && caught.status === 403) {
+        setError('Le serveur a refusé la requête (403) : vérifiez la configuration du relais (PROXY_SHARED_SECRET).');
+      } else {
+        const status = caught instanceof ApiClientError && caught.status ? ` (code ${String(caught.status)})` : '';
+        setError(`Le serveur ne répond pas${status}. S’il était en veille, réessayez dans une minute.`);
+      }
     } finally {
       setSubmitting(false);
     }
