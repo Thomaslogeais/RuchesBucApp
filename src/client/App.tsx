@@ -15,7 +15,6 @@ import { NousRejoindre } from '@/pages/NousRejoindre';
 import { ContactPage } from '@/pages/ContactPage';
 import { AdherentsPage } from '@/pages/AdherentsPage';
 import { MemberSpacePage } from '@/pages/MemberSpacePage';
-import { MemberLayout } from '@/components/layout/MemberLayout';
 import { MentionsLegalesPage } from '@/pages/MentionsLegalesPage';
 import { PolitiqueConfidentialitePage } from '@/pages/PolitiqueConfidentialitePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
@@ -43,19 +42,13 @@ const router = createBrowserRouter([
       { path: 'nous-rejoindre', element: <NousRejoindre /> },
       { path: 'contact', element: <ContactPage /> },
       { path: 'adherents', element: <AdherentsPage /> },
+      { path: 'adherents/espace', element: <MemberSpacePage /> },
       { path: 'mentions-legales', element: <MentionsLegalesPage /> },
       { path: 'politique-de-confidentialite', element: <PolitiqueConfidentialitePage /> },
       // Page de démonstration du design system — uniquement montée en développement
       ...(import.meta.env.DEV ? [{ path: 'design-system', element: <DesignSystemPage /> }] : []),
       { path: '*', element: <NotFoundPage /> },
     ],
-  },
-
-  // ─── Espace adhérents (layout dédié, sans navigation publique) ──────────────
-  {
-    path: '/adherents/espace',
-    element: <MemberLayout />,
-    children: [{ index: true, element: <MemberSpacePage /> }],
   },
 
   // ─── Page de connexion admin (hors layout principal) ───────────────────────
