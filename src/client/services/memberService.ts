@@ -46,8 +46,9 @@ export async function getMemberSession(signal?: AbortSignal): Promise<MemberSess
     setCsrfToken(state.csrfToken);
     return state;
   } catch (error) {
-    // Erreur réseau : on ne suppose pas l'état, on le signale
-    if (error instanceof ApiClientError && error.kind !== 'http') throw error;
+    // Seul un refus du serveur signifie « pas connecté ». Une requête annulée (page quittée) ou
+    // une erreur réseau ne dit rien de la session : on ne suppose pas l'état, on le signale
+    if (!(error instanceof ApiClientError) || error.kind !== 'http') throw error;
     setCsrfToken(null);
     return UNAUTHENTICATED;
   }

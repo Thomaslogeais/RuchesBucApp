@@ -36,6 +36,7 @@ export function MemberSpacePage() {
     try {
       setDocuments(await listMemberDocuments(signal));
     } catch (error) {
+      if (signal?.aborted) return;
       if (error instanceof ApiClientError && error.status === 401) {
         // Session expirée : retour à la connexion, sans message d'erreur technique
         navigate('/adherents', { replace: true });
@@ -43,7 +44,7 @@ export function MemberSpacePage() {
       }
       setDocsError('Impossible de charger les documents. Réessayez plus tard.');
     } finally {
-      setDocsLoading(false);
+      if (!signal?.aborted) setDocsLoading(false);
     }
   }, [navigate]);
 

@@ -22,10 +22,12 @@ export function useMemberSession(): UseMemberSessionResult {
     const controller = new AbortController();
     getMemberSession(controller.signal)
       .then((state) => {
+        if (controller.signal.aborted) return;
         setSession(state);
         setIsLoading(false);
       })
       .catch(() => {
+        if (controller.signal.aborted) return;
         setError('Impossible de vérifier votre session. Réessayez plus tard.');
         setIsLoading(false);
       });
