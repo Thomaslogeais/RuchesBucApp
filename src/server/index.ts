@@ -1,5 +1,7 @@
 import { Hono } from 'hono';
 import { errorResponse } from './errors';
+import { authRoutes } from './routes/auth';
+import { memberRoutes } from './routes/member';
 import { mediaRoutes } from './routes/media';
 import { publicRoutes } from './routes/public';
 
@@ -14,6 +16,8 @@ app.onError((error, c) => errorResponse(c, error));
 
 app.get('/api/health', (c) => c.json({ status: 'ok' }));
 app.route('/api', publicRoutes);
+app.route('/api', authRoutes);
+app.route('/api/private', memberRoutes);
 app.route('/', mediaRoutes);
 
 // Toute autre adresse /api ou /media inconnue : erreur JSON (jamais la page HTML du site)

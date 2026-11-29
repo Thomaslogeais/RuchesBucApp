@@ -1,0 +1,63 @@
+import { Hono } from 'hono';
+import { eq, inArray } from 'drizzle-orm';
+import { resources } from '../../db/schema';
+import { requireSession } from '../auth';
+import type { ActiveSession } from '../auth';
+import { getDb } from '../db';
+import { ApiError, parseId } from '../errors';
+import { privateKey } from '../storage';
+
+/** Espace adhérents (/api/private/...) : session adhérent obligatoire, réponses jamais mises en cache. */
+export const memberRoutes = new Hono<{ Bindings: Env; Variables: { session: ActiveSession } }>();
+
+memberRoutes.use('*', requireSession('member'));
+memberRoutes.use('*', async (c, next) => {
+  await next();
+  c.header('Cache-Control', 'private, no-store, max-age=0');
+  c.header('Pragma', 'no-cache');
+  c.header('X-Content-Type-Options', 'nosniff');
+});
+
+/** Ressources visibles par les adhérents : publiques ET réservées aux membres. */
+memberRoutes.get('/member/resources', async (c) => {
+  const rows = await getDb(c.env)
+    .select()
+    .from(resources)
+    .where(inArray(resources.visibility, ['public', 'members']));
+  return c.json(
+    rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      description: r.description,
+      category: r.category,
+      type: r.type,
+      visibility: r.visibility,
+      is_available: r.isAvailable,
+    })),
+  );
+});
+
+/** Téléchargement par identifiant : le nom du fichier n'est jamais fourni par le visiteur. */
+memberRoutes.get('/member/documents/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const resource = await getDb(c.env).query.resources.findFirst({ where: eq(resources.id, id) });
+  if (
+    !resource ||
+    !['public', 'members'].includes(resource.visibility) ||
+    !resource.isAvailable ||
+    !resource.filePath
+  ) {
+    throw new ApiError(404, 'not_found', 'Document introuvable.');
+  }
+  const object = await c.env.FILES.get(privateKey(resource.filePath));
+  if (!object) throw new ApiError(404, 'not_found', 'Document introuvable.');
+  return new Response(object.body, {
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'Content-Disposition': `attachment; filename="document-${String(resource.id)}.pdf"`,
+      'Cache-Control': 'private, no-store, max-age=0',
+      Pragma: 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+});

@@ -1,0 +1,117 @@
+import { env } from 'cloudflare:workers';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { resources, sessions } from '../../db/schema';
+import { getDb } from '../db';
+import { api, json, resetState } from '../test/helpers';
+
+beforeEach(resetState);
+
+const ADMIN = env.ADMIN_PASSWORD;
+const MEMBER = env.MEMBER_PASSWORD;
+
+function loginRequest(path: string, password: string, ip = '203.0.113.1') {
+  return api(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
+    body: JSON.stringify({ password }),
+  });
+}
+
+/** Cookie de session à renvoyer, extrait de Set-Cookie. */
+function cookieFrom(response: Response): string {
+  const header = response.headers.get('set-cookie') ?? '';
+  return header.split(';')[0] ?? '';
+}
+
+describe('connexion administrateur', () => {
+  it('ouvre une session avec le bon mot de passe (cookie HttpOnly, Secure, SameSite=Strict)', async () => {
+    const response = await loginRequest('/api/admin/login', ADMIN);
+    expect(response.status).toBe(200);
+    const body = await json<{ authenticated: boolean; csrf_token: string }>(response);
+    expect(body.authenticated).toBe(true);
+    expect(body.csrf_token).toMatch(/^[0-9a-f]{64}$/);
+
+    const setCookie = response.headers.get('set-cookie') ?? '';
+    expect(setCookie).toMatch(/rdb_admin_session=/);
+    expect(setCookie).toMatch(/HttpOnly/i);
+    expect(setCookie).toMatch(/Secure/i);
+    expect(setCookie).toMatch(/SameSite=Strict/i);
+    expect(setCookie).toMatch(/Path=\/api/);
+
+    const session = await api('/api/admin/session', { headers: { Cookie: cookieFrom(response) } });
+    expect(await json<{ csrf_token: string }>(session)).toEqual({ authenticated: true, csrf_token: body.csrf_token });
+  });
+
+  it('refuse un mauvais mot de passe avec un message générique', async () => {
+    const response = await loginRequest('/api/admin/login', 'faux');
+    expect(response.status).toBe(401);
+    expect(await json<{ error: { code: string } }>(response)).toMatchObject({ error: { code: 'login_failed' } });
+    expect(response.headers.get('set-cookie')).toBeNull();
+  });
+
+  it('bloque 15 minutes après 5 échecs, même avec le bon mot de passe, pour cette adresse IP seulement', async () => {
+    for (let i = 0; i < 5; i += 1) await loginRequest('/api/admin/login', 'faux', '198.51.100.7');
+    expect((await loginRequest('/api/admin/login', ADMIN, '198.51.100.7')).status).toBe(401);
+    expect((await loginRequest('/api/admin/login', ADMIN, '198.51.100.8')).status).toBe(200);
+  });
+
+  it('sans session : 401 sur /api/admin/session', async () => {
+    expect((await api('/api/admin/session')).status).toBe(401);
+  });
+
+  it('la déconnexion invalide la session côté serveur', async () => {
+    const cookie = cookieFrom(await loginRequest('/api/admin/login', ADMIN));
+    await api('/api/admin/logout', { method: 'POST', headers: { Cookie: cookie } });
+    expect((await api('/api/admin/session', { headers: { Cookie: cookie } })).status).toBe(401);
+  });
+
+  it('une session ouverte avec un ancien mot de passe n’est plus valable', async () => {
+    const cookie = cookieFrom(await loginRequest('/api/admin/login', ADMIN));
+    // Simule un changement du secret : l'empreinte enregistrée ne correspond plus
+    await getDb(env).update(sessions).set({ passwordFingerprint: 'ancien' });
+    expect((await api('/api/admin/session', { headers: { Cookie: cookie } })).status).toBe(401);
+  });
+});
+
+describe('espace adhérents', () => {
+  it('session adhérent : n’ouvre jamais l’administration', async () => {
+    const cookie = cookieFrom(await loginRequest('/api/auth/member/login', MEMBER));
+    const member = await json<{ authenticated: boolean }>(
+      await api('/api/auth/member/session', { headers: { Cookie: cookie } }),
+    );
+    expect(member.authenticated).toBe(true);
+    expect((await api('/api/admin/session', { headers: { Cookie: cookie } })).status).toBe(401);
+  });
+
+  it('le mot de passe admin n’ouvre pas l’espace adhérents', async () => {
+    expect((await loginRequest('/api/auth/member/login', ADMIN)).status).toBe(401);
+    const cookie = cookieFrom(await loginRequest('/api/admin/login', ADMIN));
+    const state = await json<{ authenticated: boolean }>(
+      await api('/api/auth/member/session', { headers: { Cookie: cookie } }),
+    );
+    expect(state.authenticated).toBe(false);
+  });
+
+  it('liste et télécharge les documents réservés, uniquement connecté', async () => {
+    const [reserved] = await getDb(env)
+      .insert(resources)
+      .values([
+        { title: 'CR AG', category: 'documentation', type: 'pdf', filePath: 'cr.pdf', isAvailable: true, visibility: 'members' },
+        { title: 'Brouillon', category: 'documentation', type: 'pdf', visibility: 'draft' },
+      ])
+      .returning();
+    await env.FILES.put('private/cr.pdf', '%PDF-1.4 cr');
+
+    expect((await api('/api/private/member/resources')).status).toBe(401);
+    expect((await api(`/api/private/member/documents/${String(reserved?.id)}`)).status).toBe(401);
+
+    const cookie = cookieFrom(await loginRequest('/api/auth/member/login', MEMBER));
+    const list = await api('/api/private/member/resources', { headers: { Cookie: cookie } });
+    expect(list.headers.get('cache-control')).toContain('no-store');
+    expect((await json<{ title: string }[]>(list)).map((r) => r.title)).toEqual(['CR AG']);
+
+    const file = await api(`/api/private/member/documents/${String(reserved?.id)}`, { headers: { Cookie: cookie } });
+    expect(file.status).toBe(200);
+    expect(await file.text()).toBe('%PDF-1.4 cr');
+  });
+});
