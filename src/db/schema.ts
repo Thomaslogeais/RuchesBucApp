@@ -152,6 +152,13 @@ export const loginAttempts = sqliteTable('login_attempts', {
   lockedUntil: text('locked_until'),
 });
 
+/** Limitation de débit simple (ex. formulaires : 5 envois par minute et par adresse IP). */
+export const rateLimits = sqliteTable('rate_limits', {
+  key: text('key').primaryKey(),
+  windowStart: text('window_start').notNull(),
+  count: integer('count').notNull().default(0),
+});
+
 export type EventRow = typeof events.$inferSelect;
 export type ResourceRow = typeof resources.$inferSelect;
 export type AlbumRow = typeof galleryAlbums.$inferSelect;

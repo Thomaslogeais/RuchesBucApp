@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { errorResponse } from './errors';
 import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
+import { contactRoutes } from './routes/contact';
 import { memberRoutes } from './routes/member';
 import { mediaRoutes } from './routes/media';
 import { publicRoutes } from './routes/public';
@@ -21,6 +22,7 @@ app.route('/api', publicRoutes);
 app.route('/api', authRoutes);
 app.route('/api/admin', adminRoutes);
 app.route('/api/private', memberRoutes);
+app.route('/api', contactRoutes);
 app.route('/', mediaRoutes);
 
 // Toute autre adresse /api ou /media inconnue : erreur JSON (jamais la page HTML du site)

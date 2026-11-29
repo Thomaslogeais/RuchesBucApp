@@ -4,6 +4,7 @@ import {
   galleryAlbums,
   galleryImages,
   loginAttempts,
+  rateLimits,
   resources,
   sessions,
   siteImages,
@@ -13,7 +14,7 @@ import { getDb } from '../db';
 /** Vide toutes les tables et le bucket R2 de test : chaque test part d'un état connu. */
 export async function resetState(): Promise<void> {
   const db = getDb(env);
-  for (const table of [galleryImages, galleryAlbums, events, resources, siteImages, sessions, loginAttempts]) {
+  for (const table of [galleryImages, galleryAlbums, events, resources, siteImages, sessions, loginAttempts, rateLimits]) {
     await db.delete(table);
   }
   const listed = await env.FILES.list();
