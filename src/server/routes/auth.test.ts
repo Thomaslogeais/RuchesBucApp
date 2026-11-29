@@ -160,3 +160,25 @@ describe('longueur minimale des mots de passe', () => {
     expect((await loginWith('/api/admin/login', '192.0.2.202')).status).toBe(401);
   });
 });
+
+describe('espaces parasites', () => {
+  it('ignore les espaces et retours à la ligne en début/fin du secret et de la saisie', async () => {
+    const { Hono } = await import('hono');
+    const { authRoutes } = await import('./auth');
+    const { errorResponse } = await import('../errors');
+    const app = new Hono<{ Bindings: Env }>();
+    app.onError((error, c) => errorResponse(c, error));
+    app.route('/api', authRoutes);
+    const pasted = { ...env, ADMIN_PASSWORD: 'mot-de-passe-admin-long-123\r\n' } as Env;
+    const response = await app.request(
+      '/api/admin/login',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '192.0.2.210' },
+        body: JSON.stringify({ password: ' mot-de-passe-admin-long-123 ' }),
+      },
+      pasted,
+    );
+    expect(response.status).toBe(200);
+  });
+});

@@ -24,9 +24,12 @@ interface RoleConfig {
   minLength: number;
 }
 
-/** Un secret non défini (avant `wrangler secret put`) vaut une chaîne vide : la connexion est alors refusée. */
+/**
+ * Un secret non défini (avant `wrangler secret put`) vaut une chaîne vide : la connexion est alors refusée.
+ * Espaces et retours à la ligne en début/fin ignorés (piège fréquent du copier-coller).
+ */
 function secret(value: string | undefined): string {
-  return value ?? '';
+  return (value ?? '').trim();
 }
 
 const ROLES: Record<Role, RoleConfig> = {
@@ -105,7 +108,7 @@ export async function login(c: Context<{ Bindings: Env }>, role: Role, candidate
   const key = await clientKey(c);
   await checkLockout(c.env, key);
   // Un mot de passe trop court (ou absent) désactive la connexion : jamais d'accès par défaut
-  const valid = expected.length >= config.minLength && (await safeEqual(candidate, expected));
+  const valid = expected.length >= config.minLength && (await safeEqual(candidate.trim(), expected));
   if (!valid) {
     await recordFailure(c.env, key);
     throw new ApiError(401, 'login_failed', GENERIC_LOGIN_ERROR);
