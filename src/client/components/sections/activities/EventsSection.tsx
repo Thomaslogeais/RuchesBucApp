@@ -11,13 +11,12 @@ import {
   formatDateFr,
   sortChronologically,
   splitPastAndUpcoming,
+  todayIso,
   type CategoryFilter,
 } from '@/features/activities/eventUtils';
 import { CATEGORY_LABELS, FILTER_CATEGORIES } from './categoryLabels';
 import { EventCard } from './EventCard';
 import { MonthCalendar } from './MonthCalendar';
-
-const TODAY_ISO = new Date().toISOString().slice(0, 10);
 
 /**
  * Prochains rendez-vous : filtres par catégorie, vue liste ou calendrier mensuel,
@@ -27,9 +26,9 @@ export function EventsSection() {
   const { events, isLoading, error } = useAssociationEvents();
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [view, setView] = useState<'list' | 'calendar'>('list');
-  const [monthKey, setMonthKey] = useState<string>(TODAY_ISO.slice(0, 7));
+  const [monthKey, setMonthKey] = useState<string>(() => todayIso().slice(0, 7));
 
-  const { upcoming, past } = useMemo(() => splitPastAndUpcoming(events, TODAY_ISO), [events]);
+  const { upcoming, past } = useMemo(() => splitPastAndUpcoming(events, todayIso()), [events]);
   const filteredUpcoming = useMemo(() => filterByCategory(upcoming, category), [upcoming, category]);
   const filteredPast = useMemo(
     () => sortChronologically(filterByCategory(past, category)).reverse(),

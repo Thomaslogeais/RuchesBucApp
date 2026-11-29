@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { CATEGORY_LABELS } from '@/components/sections/activities/categoryLabels';
-import { formatDateFr } from '@/features/activities/eventUtils';
+import { formatDateFr, todayIso } from '@/features/activities/eventUtils';
 import {
   createEvent,
   deleteEvent,
@@ -40,7 +40,7 @@ interface EventsPanelProps {
 /** Planning des activités : création, modification et suppression d'événements. */
 export function EventsPanel({ events, run }: EventsPanelProps) {
   const [editing, setEditing] = useState<AdminEvent | null>(null);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   const upcoming = events.filter((e) => (e.end_date ?? e.start_date) >= today).reverse();
   const past = events.filter((e) => (e.end_date ?? e.start_date) < today);
 

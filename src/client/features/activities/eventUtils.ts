@@ -65,6 +65,11 @@ export function shiftMonth(monthKey: string, delta: number): string {
   return `${yearPart}-${monthPart}`;
 }
 
+/** Date du jour à Buc (AAAA-MM-JJ), quel que soit le fuseau du visiteur */
+export function todayIso(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+}
+
 /** Événements qui se terminent avant `referenceDate` (date ISO AAAA-MM-JJ) */
 export function splitPastAndUpcoming(
   events: AssociationEvent[],

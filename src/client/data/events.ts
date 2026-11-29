@@ -92,8 +92,5 @@ export const PUBLIC_EVENTS: PublicEvent[] = [
   },
 ];
 
-/** Événements futurs uniquement (pour affichage sur la page d'accueil) */
-export const UPCOMING_EVENTS = PUBLIC_EVENTS.filter((e) => e.status === 'upcoming');
-
 /** Événements récurrents (pour la page activités) */
 export const RECURRING_EVENTS = PUBLIC_EVENTS.filter((e) => e.status === 'recurring');
