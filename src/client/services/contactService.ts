@@ -19,7 +19,7 @@ const MOCK_DELAY_MS = 900;
 
 /**
  * Mock de développement explicite : n'envoie RIEN.
- * Il est utilisé tant que le backend FastAPI n'est pas implémenté.
+ * Il est utilisé tant que le backend Hono n'est pas implémenté.
  * Les données sont journalisées dans la console (dev uniquement) sans quitter le navigateur.
  */
 export const mockContactService: ContactService = {

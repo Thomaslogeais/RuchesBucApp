@@ -5,7 +5,7 @@ import { apiRequest } from '@/services/api';
 
 /**
  * Contrat du service d'Ã©vÃ©nements.
- * L'implÃ©mentation HTTP (API FastAPI) est utilisÃ©e par dÃ©faut ;
+ * L'implÃ©mentation HTTP (API Hono) est utilisÃ©e par dÃ©faut ;
  * l'implÃ©mentation locale reste disponible en repli explicite.
  */
 export interface EventService {
@@ -72,8 +72,8 @@ export const localEventService: EventService = {
 };
 
 /**
- * Service utilisé par l'application : l'API est la source par défaut.
- * Le repli local (données vérifiées) n'est utilisé que si l'API est explicitement désactivée.
+ * Service utilisï¿½ par l'application : l'API est la source par dï¿½faut.
+ * Le repli local (donnï¿½es vï¿½rifiï¿½es) n'est utilisï¿½ que si l'API est explicitement dï¿½sactivï¿½e.
  */
 export const eventService: EventService = import.meta.env.VITE_USE_LOCAL_DATA === 'true' ? localEventService : apiEventService;
 

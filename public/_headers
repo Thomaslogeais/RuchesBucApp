@@ -11,11 +11,5 @@
 /images/*
   Cache-Control: public, max-age=604800
 
-/media/*
-  Cache-Control: public, max-age=604800
-
-/documents/*
-  X-Robots-Tag: noindex
-
 /index.html
   Cache-Control: no-cache

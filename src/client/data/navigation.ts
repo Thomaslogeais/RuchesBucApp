@@ -1,5 +1,4 @@
 import type { NavLink } from '@/types';
-import type { AdminNavItem } from '@/types/admin';
 
 /**
  * Navigation principale du header (desktop et mobile).
@@ -47,16 +46,3 @@ export const FOOTER_LEGAL_LINKS: NavLink[] = [
   { label: 'Mentions légales', path: '/mentions-legales', footerOnly: true },
   { label: 'Politique de confidentialité', path: '/politique-de-confidentialite', footerOnly: true },
 ];
-
-/**
- * Navigation de l'interface d'administration.
- */
-export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
-  { section: 'dashboard', label: 'Tableau de bord', path: '/admin/dashboard', icon: 'LayoutDashboard' },
-  { section: 'actualites', label: 'Actualités', path: '/admin/actualites', icon: 'Newspaper' },
-  { section: 'evenements', label: 'Événements', path: '/admin/evenements', icon: 'Calendar' },
-  { section: 'galerie', label: 'Galerie', path: '/admin/galerie', icon: 'Images' },
-  { section: 'documents', label: 'Documents', path: '/admin/documents', icon: 'FileText' },
-  { section: 'bureau', label: 'Membres du bureau', path: '/admin/bureau', icon: 'Users' },
-];
-

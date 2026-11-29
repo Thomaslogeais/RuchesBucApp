@@ -1,5 +1,5 @@
 /**
- * Client HTTP centralisé pour l'API FastAPI.
+ * Client HTTP centralisé pour l'API Hono.
  * - même adresse que le site : l'API est servie par le même Worker Cloudflare, sous /api ;
  * - toutes les erreurs réseau et HTTP sont converties en ApiClientError ;
  * - aucune donnée saisie n'est journalisée.
@@ -34,7 +34,7 @@ interface RequestOptions {
   headers?: Record<string, string>;
 }
 
-/** Lit le corps d'erreur FastAPI (format { error: { code, message } }) sans jamais l'exposer brut. */
+/** Lit le corps d'erreur Hono (format { error: { code, message } }) sans jamais l'exposer brut. */
 async function readErrorBody(response: Response): Promise<{ code: string | null; message: string | null }> {
   try {
     const data: unknown = await response.json();

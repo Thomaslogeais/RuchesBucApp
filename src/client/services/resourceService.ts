@@ -4,7 +4,7 @@ import { apiRequest, API_BASE_URL } from '@/services/api';
 
 /**
  * Contrat du service de ressources publiques.
- * L'implémentation HTTP (API FastAPI) est utilisée par défaut ;
+ * L'implémentation HTTP (API Hono) est utilisée par défaut ;
  * l'implémentation locale reste disponible en repli explicite.
  */
 export interface ResourceService {

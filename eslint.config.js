@@ -12,8 +12,6 @@ export default tseslint.config(
       'node_modules',
       'coverage',
       '.wrangler',
-      'frontend',
-      'backend',
       'migrations',
       'worker-configuration.d.ts',
       'vite.config.ts',

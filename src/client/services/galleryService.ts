@@ -4,7 +4,7 @@ import { apiRequest, mediaUrl } from '@/services/api';
 
 /**
  * Contrat du service de galerie.
- * L'implémentation HTTP (API FastAPI) est utilisée par défaut ;
+ * L'implémentation HTTP (API Hono) est utilisée par défaut ;
  * l'implémentation locale reste disponible en repli explicite.
  */
 export interface GalleryService {
