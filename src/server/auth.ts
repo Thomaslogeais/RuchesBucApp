@@ -22,9 +22,14 @@ interface RoleConfig {
   password: (env: Env) => string;
 }
 
+/** Un secret non défini (avant `wrangler secret put`) vaut une chaîne vide : la connexion est alors refusée. */
+function secret(value: string | undefined): string {
+  return value ?? '';
+}
+
 const ROLES: Record<Role, RoleConfig> = {
-  admin: { cookie: 'rdb_admin_session', ttlHours: 4, idleMinutes: 30, password: (env) => env.ADMIN_PASSWORD },
-  member: { cookie: 'rdb_member_session', ttlHours: 12, idleMinutes: 60, password: (env) => env.MEMBER_PASSWORD },
+  admin: { cookie: 'rdb_admin_session', ttlHours: 4, idleMinutes: 30, password: (env) => secret(env.ADMIN_PASSWORD) },
+  member: { cookie: 'rdb_member_session', ttlHours: 12, idleMinutes: 60, password: (env) => secret(env.MEMBER_PASSWORD) },
 };
 
 export const CSRF_HEADER = 'X-CSRF-Token';

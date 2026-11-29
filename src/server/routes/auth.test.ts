@@ -115,3 +115,24 @@ describe('espace adhérents', () => {
     expect(await file.text()).toBe('%PDF-1.4 cr');
   });
 });
+
+describe('mots de passe non configurés', () => {
+  it('refusent la connexion proprement (401), sans erreur serveur', async () => {
+    const { Hono } = await import('hono');
+    const { authRoutes } = await import('./auth');
+    const { errorResponse } = await import('../errors');
+    const app = new Hono<{ Bindings: Env }>();
+    app.onError((error, c) => errorResponse(c, error));
+    app.route('/api', authRoutes);
+    // Secrets absents : comme sur un Worker fraîchement déployé, avant `wrangler secret put`
+    const withoutSecrets = { ...env, ADMIN_PASSWORD: undefined, MEMBER_PASSWORD: undefined } as unknown as Env;
+    for (const path of ['/api/admin/login', '/api/auth/member/login']) {
+      const response = await app.request(
+        path,
+        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: 'x'.repeat(20) }) },
+        withoutSecrets,
+      );
+      expect(response.status).toBe(401);
+    }
+  });
+});
