@@ -1,0 +1,35 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Doit correspondre au nom du Worker dans le tableau de bord Cloudflare (déploiement Git)
+  "name": "ruches-de-buc",
+  "main": "./src/server/index.ts",
+  "compatibility_date": "2026-11-29",
+  "upload_source_maps": true,
+  "observability": { "enabled": true },
+
+  // Site React : fichiers statiques. Toute adresse inconnue renvoie index.html (routes React).
+  // /api et /media passent d'abord par le Worker (Hono).
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/media/*"]
+  },
+
+  // Base de données D1. database_id : identifiant créé par `wrangler d1 create ruches-db`.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ruches-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Photos et PDF : le bucket R2 déjà utilisé en production (mêmes fichiers, mêmes chemins).
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "ruches-de-buc-fichiers" }],
+
+  // Valeurs non secrètes. Les secrets (mots de passe, clé Resend) : `wrangler secret put`, et .dev.vars en local.
+  "vars": {
+    "CONTACT_RECIPIENT_ADDRESS": "",
+    "CONTACT_FROM_ADDRESS": "Les Ruches de Buc <onboarding@resend.dev>"
+  }
+}

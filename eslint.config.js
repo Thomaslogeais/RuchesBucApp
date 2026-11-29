@@ -6,7 +6,21 @@ import tseslint from 'typescript-eslint';
 import prettierConfig from 'eslint-config-prettier';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'coverage', 'vite.config.ts'] },
+  {
+    ignores: [
+      'dist',
+      'node_modules',
+      'coverage',
+      '.wrangler',
+      'frontend',
+      'backend',
+      'migrations',
+      'worker-configuration.d.ts',
+      'vite.config.ts',
+      'vitest.config.ts',
+      'drizzle.config.ts',
+    ],
+  },
   {
     extends: [js.configs.recommended, ...tseslint.configs.strictTypeChecked],
     files: ['**/*.{ts,tsx}'],
@@ -14,7 +28,7 @@ export default tseslint.config(
       ecmaVersion: 2020,
       globals: globals.browser,
       parserOptions: {
-        project: ['./tsconfig.app.json'],
+        project: ['./tsconfig.app.json', './tsconfig.worker.json'],
         tsconfigRootDir: import.meta.dirname,
       },
     },

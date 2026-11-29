@@ -1,0 +1,11 @@
+# Copier ce fichier en .dev.vars (jamais commité) pour le développement local.
+# En production, chaque valeur se règle avec : npx wrangler secret put NOM
+
+# Mot de passe de l'administration (/admin). 16 caractères minimum, long et unique.
+ADMIN_PASSWORD=
+
+# Mot de passe partagé de l'espace adhérents. 16 caractères minimum.
+MEMBER_PASSWORD=
+
+# Clé d'API Resend (formulaires de contact et d'adhésion). Vide = formulaires désactivés.
+RESEND_API_KEY=
