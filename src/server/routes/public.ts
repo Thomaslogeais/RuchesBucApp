@@ -1,0 +1,158 @@
+import { Hono } from 'hono';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { events, galleryAlbums, galleryImages, resources, siteImages } from '../../db/schema';
+import type { AlbumRow, ImageRow, ResourceRow } from '../../db/schema';
+import { getDb } from '../db';
+import { ApiError, parseId } from '../errors';
+import { privateKey } from '../storage';
+
+/**
+ * API publique : contenus « public » uniquement. Les brouillons, les contenus réservés
+ * aux adhérents et les photos en attente ne sont jamais renvoyés ici.
+ * Format des réponses identique à l'ancienne API (champs en snake_case).
+ */
+export const publicRoutes = new Hono<{ Bindings: Env }>();
+
+publicRoutes.get('/events', async (c) => {
+  const rows = await getDb(c.env)
+    .select()
+    .from(events)
+    .where(eq(events.visibility, 'public'))
+    .orderBy(asc(events.startDate));
+  return c.json(
+    rows.map((e) => ({
+      id: e.id,
+      title: e.title,
+      description: e.description,
+      start_date: e.startDate,
+      end_date: e.endDate,
+      location: e.location,
+      category: e.category,
+      image_path: e.imagePath,
+    })),
+  );
+});
+
+function resourceOut(r: ResourceRow) {
+  return {
+    id: r.id,
+    title: r.title,
+    description: r.description,
+    category: r.category,
+    type: r.type,
+    creator: r.creator,
+    resource_date: r.resourceDate,
+    file_size: r.fileSize,
+    // Le nom de fichier interne n'est jamais exposé : seulement l'existence du document
+    file_path: null,
+    has_file: Boolean(r.isAvailable && r.filePath),
+    external_url: r.externalUrl,
+  };
+}
+
+publicRoutes.get('/resources', async (c) => {
+  const rows = await getDb(c.env)
+    .select()
+    .from(resources)
+    .where(eq(resources.visibility, 'public'))
+    .orderBy(asc(resources.title));
+  return c.json(rows.map(resourceOut));
+});
+
+/** Téléchargement d'un document PUBLIC disponible. Les documents réservés passent par l'espace adhérents. */
+publicRoutes.get('/resources/:id/file', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const resource = await getDb(c.env).query.resources.findFirst({ where: eq(resources.id, id) });
+  if (!resource || resource.visibility !== 'public' || !resource.isAvailable || !resource.filePath) {
+    throw new ApiError(404, 'not_found', 'Document introuvable.');
+  }
+  const object = await c.env.FILES.get(privateKey(resource.filePath));
+  if (!object) throw new ApiError(404, 'not_found', 'Document introuvable.');
+  return new Response(object.body, {
+    headers: {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="document-${String(resource.id)}.pdf"`,
+      'Cache-Control': 'public, max-age=3600',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+});
+
+function photoOut(p: ImageRow) {
+  return {
+    id: p.id,
+    alt: p.alt,
+    caption: p.caption,
+    src_path: p.srcPath,
+    thumbnail_path: p.thumbnailPath,
+    width: p.width,
+    height: p.height,
+    status: p.status,
+  };
+}
+
+function albumSummary(album: AlbumRow, authorizedPhotos: ImageRow[]) {
+  return {
+    id: album.id,
+    title: album.title,
+    description: album.description,
+    album_date: album.albumDate,
+    season: album.season,
+    category: album.category,
+    photo_count: authorizedPhotos.length,
+    cover_thumbnail_path: authorizedPhotos[0]?.thumbnailPath ?? null,
+  };
+}
+
+async function authorizedPhotosByAlbum(env: Env, albumIds: number[]): Promise<Map<number, ImageRow[]>> {
+  const byAlbum = new Map<number, ImageRow[]>();
+  if (albumIds.length === 0) return byAlbum;
+  // Seules les photos autorisées : une photo en attente n'est jamais publique
+  const photos = await getDb(env)
+    .select()
+    .from(galleryImages)
+    .where(and(inArray(galleryImages.albumId, albumIds), eq(galleryImages.status, 'authorized')))
+    .orderBy(asc(galleryImages.position), asc(galleryImages.id));
+  for (const photo of photos) {
+    byAlbum.set(photo.albumId, [...(byAlbum.get(photo.albumId) ?? []), photo]);
+  }
+  return byAlbum;
+}
+
+publicRoutes.get('/albums', async (c) => {
+  const albums = await getDb(c.env)
+    .select()
+    .from(galleryAlbums)
+    .where(eq(galleryAlbums.visibility, 'public'))
+    .orderBy(desc(galleryAlbums.albumDate));
+  const photos = await authorizedPhotosByAlbum(
+    c.env,
+    albums.map((a) => a.id),
+  );
+  return c.json(albums.map((album) => albumSummary(album, photos.get(album.id) ?? [])));
+});
+
+publicRoutes.get('/albums/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const album = await getDb(c.env).query.galleryAlbums.findFirst({
+    where: and(eq(galleryAlbums.id, id), eq(galleryAlbums.visibility, 'public')),
+  });
+  if (!album) throw new ApiError(404, 'not_found', "Cet album n'existe pas.");
+  const photos = (await authorizedPhotosByAlbum(c.env, [album.id])).get(album.id) ?? [];
+  return c.json({ ...albumSummary(album, photos), images: photos.map(photoOut) });
+});
+
+/** Images choisies par l'administration. Un emplacement absent garde son image par défaut. */
+publicRoutes.get('/site-images', async (c) => {
+  const rows = await getDb(c.env).select().from(siteImages);
+  c.header('Cache-Control', 'public, max-age=60');
+  return c.json(
+    rows.map((image) => ({
+      slot: image.slot,
+      src_path: image.srcPath,
+      alt: image.alt,
+      width: image.width,
+      height: image.height,
+    })),
+  );
+});

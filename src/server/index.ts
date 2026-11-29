@@ -1,4 +1,7 @@
 import { Hono } from 'hono';
+import { errorResponse } from './errors';
+import { mediaRoutes } from './routes/media';
+import { publicRoutes } from './routes/public';
 
 /**
  * Worker unique : l'API Hono sous /api et les médias sous /media.
@@ -7,9 +10,13 @@ import { Hono } from 'hono';
  */
 const app = new Hono<{ Bindings: Env }>();
 
-app.get('/api/health', (c) => c.json({ status: 'ok' }));
+app.onError((error, c) => errorResponse(c, error));
 
-// Toute autre adresse /api inconnue : erreur JSON (jamais la page HTML du site)
-app.all('/api/*', (c) => c.json({ error: { code: 'not_found', message: 'Ressource introuvable.' } }, 404));
+app.get('/api/health', (c) => c.json({ status: 'ok' }));
+app.route('/api', publicRoutes);
+app.route('/', mediaRoutes);
+
+// Toute autre adresse /api ou /media inconnue : erreur JSON (jamais la page HTML du site)
+app.notFound((c) => c.json({ error: { code: 'not_found', message: 'Ressource introuvable.' } }, 404));
 
 export default app;
