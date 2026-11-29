@@ -35,6 +35,8 @@ export interface GalleryAlbum {
   /** Image de couverture (placeholder explicite tant que non autorisée) */
   coverImage: GalleryPhoto;
   images: GalleryPhoto[];
+  /** Nombre de photos publiées, quand la liste est chargée sans le détail des photos */
+  photoCount?: number;
   /** Provenance de l'information */
   source: string;
 }

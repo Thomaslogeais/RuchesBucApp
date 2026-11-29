@@ -10,6 +10,7 @@ import { ActivitesPage } from '@/pages/ActivitesPage';
 import { RessourcesPage } from '@/pages/RessourcesPage';
 import { RecipeDetailPage } from '@/pages/RecipeDetailPage';
 import { GaleriePage } from '@/pages/GaleriePage';
+import { GalleryAlbumPage } from '@/pages/GalleryAlbumPage';
 import { NousRejoindre } from '@/pages/NousRejoindre';
 import { ContactPage } from '@/pages/ContactPage';
 import { AdherentsPage } from '@/pages/AdherentsPage';
@@ -38,6 +39,7 @@ const router = createBrowserRouter([
       { path: 'ressources', element: <RessourcesPage /> },
       { path: 'ressources/recettes/:id', element: <RecipeDetailPage /> },
       { path: 'galerie', element: <GaleriePage /> },
+      { path: 'galerie/:albumId', element: <GalleryAlbumPage /> },
       { path: 'nous-rejoindre', element: <NousRejoindre /> },
       { path: 'contact', element: <ContactPage /> },
       { path: 'adherents', element: <AdherentsPage /> },

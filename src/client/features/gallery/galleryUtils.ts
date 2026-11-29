@@ -35,7 +35,7 @@ export function sortAlbumsNewestFirst(albums: GalleryAlbum[]): GalleryAlbum[] {
 
 /** Compte les photos réellement affichables (authorized uniquement) */
 export function countAuthorizedPhotos(album: GalleryAlbum): number {
-  return album.images.filter((photo) => photo.status === 'authorized').length;
+  return album.photoCount ?? album.images.filter((photo) => photo.status === 'authorized').length;
 }
 
 /** Index circulaire pour la navigation de la lightbox */

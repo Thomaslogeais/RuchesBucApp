@@ -1,6 +1,6 @@
 import type { GalleryAlbum, GalleryCategory, GalleryPhoto, PhotoStatus } from '@/types/gallery';
 import { GALLERY_ALBUMS } from '@/data/gallery-albums';
-import { apiRequest, mediaUrl } from '@/services/api';
+import { ApiClientError, apiRequest, mediaUrl } from '@/services/api';
 
 /**
  * Contrat du service de galerie.
@@ -78,6 +78,7 @@ function mapSummaryDto(dto: PublicAlbumSummaryDto): GalleryAlbum {
     category: dto.category,
     coverImage: coverPhoto(dto),
     images: [],
+    photoCount: dto.photo_count,
     source: 'API',
   };
 }
@@ -89,11 +90,17 @@ export const apiGalleryService: GalleryService = {
     return items.map(mapSummaryDto);
   },
   async getAlbum(id) {
-    const dto = await apiRequest<PublicAlbumDetailDto>(`/albums/${id}`);
-    return {
-      ...mapSummaryDto(dto),
-      images: dto.images.map(mapPhotoDto),
-    };
+    try {
+      const dto = await apiRequest<PublicAlbumDetailDto>(`/albums/${encodeURIComponent(id)}`);
+      return {
+        ...mapSummaryDto(dto),
+        images: dto.images.map(mapPhotoDto),
+      };
+    } catch (error) {
+      // Album inexistant ou non public : ce n'est pas une panne
+      if (error instanceof ApiClientError && error.status === 404) return null;
+      throw error;
+    }
   },
 };
 
