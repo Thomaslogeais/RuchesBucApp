@@ -90,3 +90,6 @@ install.bat
 
 # ─── Migration des données (fichiers produits, contenu réel) ─────────────────
 scripts/migration/out/
+
+# ─── Cache Vite ────────────────────────────────────────────────────────────────
+.vite/
