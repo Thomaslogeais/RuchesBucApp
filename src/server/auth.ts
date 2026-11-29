@@ -20,6 +20,8 @@ interface RoleConfig {
   ttlHours: number;
   idleMinutes: number;
   password: (env: Env) => string;
+  /** Longueur minimale : en dessous (ou secret absent), la connexion est désactivée. */
+  minLength: number;
 }
 
 /** Un secret non défini (avant `wrangler secret put`) vaut une chaîne vide : la connexion est alors refusée. */
@@ -28,15 +30,15 @@ function secret(value: string | undefined): string {
 }
 
 const ROLES: Record<Role, RoleConfig> = {
-  admin: { cookie: 'rdb_admin_session', ttlHours: 4, idleMinutes: 30, password: (env) => secret(env.ADMIN_PASSWORD) },
-  member: { cookie: 'rdb_member_session', ttlHours: 12, idleMinutes: 60, password: (env) => secret(env.MEMBER_PASSWORD) },
+  admin: { cookie: 'rdb_admin_session', ttlHours: 4, idleMinutes: 30, password: (env) => secret(env.ADMIN_PASSWORD), minLength: 16 },
+  // Mot de passe choisi par l'association (non modifiable par nous) : minimum plus bas, compensé par le
+  // verrouillage après 5 échecs ; l'espace adhérents ne donne accès qu'à des documents en lecture.
+  member: { cookie: 'rdb_member_session', ttlHours: 12, idleMinutes: 60, password: (env) => secret(env.MEMBER_PASSWORD), minLength: 8 },
 };
 
 export const CSRF_HEADER = 'X-CSRF-Token';
 const MAX_FAILURES = 5;
 const LOCKOUT_MINUTES = 15;
-// Un mot de passe trop court (ou absent) désactive la connexion : jamais d'accès par défaut
-const MIN_PASSWORD_LENGTH = 16;
 const GENERIC_LOGIN_ERROR = 'Mot de passe incorrect ou accès temporairement bloqué.';
 
 const encoder = new TextEncoder();
@@ -102,7 +104,8 @@ export async function login(c: Context<{ Bindings: Env }>, role: Role, candidate
   const expected = config.password(c.env);
   const key = await clientKey(c);
   await checkLockout(c.env, key);
-  const valid = expected.length >= MIN_PASSWORD_LENGTH && (await safeEqual(candidate, expected));
+  // Un mot de passe trop court (ou absent) désactive la connexion : jamais d'accès par défaut
+  const valid = expected.length >= config.minLength && (await safeEqual(candidate, expected));
   if (!valid) {
     await recordFailure(c.env, key);
     throw new ApiError(401, 'login_failed', GENERIC_LOGIN_ERROR);

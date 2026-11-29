@@ -136,3 +136,27 @@ describe('mots de passe non configurés', () => {
     }
   });
 });
+
+describe('longueur minimale des mots de passe', () => {
+  it('adhérents : 8 caractères suffisent ; admin : 16 caractères exigés', async () => {
+    const { Hono } = await import('hono');
+    const { authRoutes } = await import('./auth');
+    const { errorResponse } = await import('../errors');
+    const app = new Hono<{ Bindings: Env }>();
+    app.onError((error, c) => errorResponse(c, error));
+    app.route('/api', authRoutes);
+    const shortSecrets = { ...env, ADMIN_PASSWORD: 'abcd1234', MEMBER_PASSWORD: 'abcd1234' } as Env;
+    const loginWith = (path: string, ip: string) =>
+      app.request(
+        path,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
+          body: JSON.stringify({ password: 'abcd1234' }),
+        },
+        shortSecrets,
+      );
+    expect((await loginWith('/api/auth/member/login', '192.0.2.201')).status).toBe(200);
+    expect((await loginWith('/api/admin/login', '192.0.2.202')).status).toBe(401);
+  });
+});

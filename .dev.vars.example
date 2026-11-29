@@ -4,7 +4,7 @@
 # Mot de passe de l'administration (/admin). 16 caractères minimum, long et unique.
 ADMIN_PASSWORD=
 
-# Mot de passe partagé de l'espace adhérents. 16 caractères minimum.
+# Mot de passe partagé de l'espace adhérents (choisi par l'association). 8 caractères minimum.
 MEMBER_PASSWORD=
 
 # Clé d'API Resend (formulaires de contact et d'adhésion). Vide = formulaires désactivés.
