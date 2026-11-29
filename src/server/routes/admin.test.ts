@@ -1,0 +1,254 @@
+import { env } from 'cloudflare:workers';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { galleryAlbums, galleryImages, resources, siteImages } from '../../db/schema';
+import { getDb } from '../db';
+import { api, json, resetState } from '../test/helpers';
+import { eq } from 'drizzle-orm';
+
+beforeEach(resetState);
+
+const ascii = (text: string) => [...new TextEncoder().encode(text)];
+
+/** JPEG minimal (en-têtes réels) : SOI, APP0 JFIF, éventuellement APP1 Exif, SOF0 avec dimensions, EOI. */
+function fakeJpeg(width: number, height: number, withExif = false): Uint8Array {
+  const app0 = [0xff, 0xe0, 0x00, 0x10, ...ascii('JFIF'), 0, 1, 1, 0, 0, 1, 0, 1, 0, 0];
+  const exif = withExif ? [0xff, 0xe1, 0x00, 0x08, ...ascii('Exif'), 0, 0] : [];
+  const sof0 = [0xff, 0xc0, 0x00, 0x0b, 8, height >> 8, height & 0xff, width >> 8, width & 0xff, 1, 1, 0x11, 0];
+  return new Uint8Array([0xff, 0xd8, ...app0, ...exif, ...sof0, 0xff, 0xd9]);
+}
+
+function jpegFile(width: number, height: number, withExif = false): File {
+  return new File([fakeJpeg(width, height, withExif)], 'photo.jpg', { type: 'image/jpeg' });
+}
+
+interface Admin {
+  headers: Record<string, string>;
+}
+
+async function loginAdmin(): Promise<Admin> {
+  const response = await api('/api/admin/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.50' },
+    body: JSON.stringify({ password: env.ADMIN_PASSWORD }),
+  });
+  const { csrf_token: csrf } = await json<{ csrf_token: string }>(response);
+  const cookie = (response.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+  return { headers: { Cookie: cookie, 'X-CSRF-Token': csrf } };
+}
+
+function send(admin: Admin, path: string, method: string, body?: unknown) {
+  return api(`/api/admin${path}`, {
+    method,
+    headers: { ...admin.headers, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+function upload(admin: Admin, path: string, method: string, fields: Record<string, string | File>) {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) form.append(key, value);
+  return api(`/api/admin${path}`, { method, headers: admin.headers, body: form });
+}
+
+async function createAlbum(admin: Admin): Promise<number> {
+  const response = await send(admin, '/albums', 'POST', { title: 'Rucher', category: 'rucher', visibility: 'public' });
+  expect(response.status).toBe(201);
+  return (await json<{ id: number }>(response)).id;
+}
+
+describe('protection de l’administration', () => {
+  it('refuse sans session (401), puis sans jeton CSRF (403)', async () => {
+    expect((await api('/api/admin/content')).status).toBe(401);
+    const admin = await loginAdmin();
+    const { Cookie } = admin.headers;
+    const noCsrf = await api('/api/admin/albums', {
+      method: 'POST',
+      headers: { Cookie: Cookie ?? '', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'X', category: 'rucher' }),
+    });
+    expect(noCsrf.status).toBe(403);
+    expect((await api('/api/admin/content', { headers: { Cookie: Cookie ?? '' } })).status).toBe(200);
+  });
+
+  it('une session adhérent ne donne pas accès', async () => {
+    const response = await api('/api/auth/member/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: env.MEMBER_PASSWORD }),
+    });
+    const cookie = (response.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    expect((await api('/api/admin/content', { headers: { Cookie: cookie } })).status).toBe(401);
+  });
+});
+
+describe('activités', () => {
+  it('crée, liste, modifie et supprime ; une activité publique apparaît sur le site', async () => {
+    const admin = await loginAdmin();
+    const created = await send(admin, '/events', 'POST', {
+      title: 'Forum',
+      start_date: '2027-09-04',
+      category: 'forum',
+      location: 'Buc',
+    });
+    expect(created.status).toBe(201);
+    const { id } = await json<{ id: number }>(created);
+    expect((await json<{ title: string }[]>(await api('/api/events'))).map((e) => e.title)).toEqual(['Forum']);
+
+    const patched = await send(admin, `/events/${String(id)}`, 'PATCH', { end_date: '2027-09-05', location: '' });
+    expect(await json<object>(patched)).toMatchObject({ end_date: '2027-09-05', location: null });
+
+    expect((await send(admin, `/events/${String(id)}`, 'DELETE')).status).toBe(204);
+    expect(await json<unknown[]>(await send(admin, '/events', 'GET'))).toEqual([]);
+  });
+
+  it('refuse une date de fin avant le début et les brouillons restent cachés', async () => {
+    const admin = await loginAdmin();
+    const bad = await send(admin, '/events', 'POST', { title: 'X', start_date: '2027-09-04', end_date: '2027-09-01', category: 'autre' });
+    expect(bad.status).toBe(422);
+    await send(admin, '/events', 'POST', { title: 'Brouillon', start_date: '2027-01-01', category: 'autre', visibility: 'draft' });
+    expect(await json<unknown[]>(await api('/api/events'))).toEqual([]);
+  });
+});
+
+describe('documents', () => {
+  it('ajoute un PDF dans la partie privée de R2, le remplace puis le supprime', async () => {
+    const admin = await loginAdmin();
+    const created = await upload(admin, '/resources', 'POST', {
+      title: 'Statuts',
+      category: 'documentation',
+      type: 'pdf',
+      visibility: 'public',
+      file: new File(['%PDF-1.4 statuts'], 'statuts.pdf'),
+    });
+    expect(created.status).toBe(201);
+    const { id } = await json<{ id: number }>(created);
+    const row = await getDb(env).query.resources.findFirst({ where: eq(resources.id, id) });
+    expect(row?.filePath).toMatch(/^[0-9a-f]{32}\.pdf$/);
+    expect(await env.FILES.get(`private/${row?.filePath ?? ''}`)).not.toBeNull();
+
+    const replaced = await upload(admin, `/resources/${String(id)}/file`, 'PUT', {
+      file: new File(['%PDF-1.4 v2'], 'v2.pdf'),
+    });
+    expect(replaced.status).toBe(200);
+    expect(await env.FILES.get(`private/${row?.filePath ?? ''}`)).toBeNull(); // ancien fichier supprimé
+    expect(await (await api(`/api/resources/${String(id)}/file`)).text()).toBe('%PDF-1.4 v2');
+
+    expect((await send(admin, `/resources/${String(id)}`, 'DELETE')).status).toBe(204);
+    expect((await env.FILES.list({ prefix: 'private/' })).objects).toEqual([]);
+  });
+
+  it('refuse un faux PDF', async () => {
+    const admin = await loginAdmin();
+    const response = await upload(admin, '/resources', 'POST', {
+      title: 'Piège',
+      category: 'documentation',
+      type: 'pdf',
+      file: new File(['<script>alert(1)</script>'], 'piege.pdf'),
+    });
+    expect(response.status).toBe(415);
+  });
+
+  it('change la visibilité', async () => {
+    const admin = await loginAdmin();
+    const [row] = await getDb(env).insert(resources).values({ title: 'Guide', category: 'guides', type: 'pdf' }).returning();
+    const response = await send(admin, `/resources/${String(row?.id)}`, 'PATCH', { visibility: 'members' });
+    expect(await json<object>(response)).toEqual({ id: row?.id, visibility: 'members' });
+  });
+});
+
+describe('galerie', () => {
+  it('une photo ajoutée reste en attente, puis apparaît une fois publiée', async () => {
+    const admin = await loginAdmin();
+    const albumId = await createAlbum(admin);
+    const response = await upload(admin, `/albums/${String(albumId)}/photos`, 'POST', {
+      alt: 'Cadre de couvain',
+      file: jpegFile(1600, 1200),
+      thumbnail: jpegFile(480, 360),
+    });
+    expect(response.status).toBe(201);
+    const { id, status } = await json<{ id: number; status: string }>(response);
+    expect(status).toBe('pending');
+
+    const photo = await getDb(env).query.galleryImages.findFirst({ where: eq(galleryImages.id, id) });
+    expect(photo).toMatchObject({ width: 1600, height: 1200 }); // dimensions lues dans le fichier
+    expect(photo?.srcPath).toMatch(/^\/media\/gallery\/[0-9a-f]{32}\.jpg$/);
+    expect((await json<{ images: unknown[] }>(await api(`/api/albums/${String(albumId)}`))).images).toEqual([]);
+
+    await send(admin, `/photos/${String(id)}`, 'PATCH', { status: 'authorized' });
+    const images = (await json<{ images: { src_path: string }[] }>(await api(`/api/albums/${String(albumId)}`))).images;
+    expect(images).toHaveLength(1);
+    expect((await api(images[0]?.src_path ?? '')).status).toBe(200);
+  });
+
+  it('refuse une photo contenant encore des métadonnées EXIF (GPS)', async () => {
+    const admin = await loginAdmin();
+    const albumId = await createAlbum(admin);
+    const response = await upload(admin, `/albums/${String(albumId)}/photos`, 'POST', {
+      alt: 'Photo GPS',
+      file: jpegFile(1600, 1200, true),
+      thumbnail: jpegFile(480, 360),
+    });
+    expect(response.status).toBe(415);
+    expect((await env.FILES.list()).objects).toEqual([]);
+  });
+
+  it('refuse une image non réduite ou qui n’est pas un JPEG', async () => {
+    const admin = await loginAdmin();
+    const albumId = await createAlbum(admin);
+    const tooWide = await upload(admin, `/albums/${String(albumId)}/photos`, 'POST', {
+      alt: 'Trop large',
+      file: jpegFile(4000, 3000),
+      thumbnail: jpegFile(480, 360),
+    });
+    expect(tooWide.status).toBe(415);
+    const notJpeg = await upload(admin, `/albums/${String(albumId)}/photos`, 'POST', {
+      alt: 'Pas une image',
+      file: new File(['<html>'], 'x.jpg'),
+      thumbnail: jpegFile(480, 360),
+    });
+    expect(notJpeg.status).toBe(415);
+  });
+
+  it('remplacer une photo supprime l’ancienne et la remet en attente ; supprimer l’album efface tout', async () => {
+    const admin = await loginAdmin();
+    const albumId = await createAlbum(admin);
+    const { id } = await json<{ id: number }>(
+      await upload(admin, `/albums/${String(albumId)}/photos`, 'POST', {
+        alt: 'Avant',
+        file: jpegFile(800, 600),
+        thumbnail: jpegFile(480, 360),
+      }),
+    );
+    await send(admin, `/photos/${String(id)}`, 'PATCH', { status: 'authorized' });
+    const replaced = await upload(admin, `/photos/${String(id)}/file`, 'PUT', {
+      file: jpegFile(1200, 900),
+      thumbnail: jpegFile(400, 300),
+    });
+    expect(await json<object>(replaced)).toEqual({ id, status: 'pending' });
+    expect((await env.FILES.list()).objects).toHaveLength(2); // nouvelle photo + nouvelle miniature
+
+    expect((await send(admin, `/albums/${String(albumId)}`, 'DELETE')).status).toBe(204);
+    expect((await env.FILES.list()).objects).toEqual([]);
+    expect(await getDb(env).select().from(galleryAlbums)).toEqual([]);
+  });
+});
+
+describe('images des pages', () => {
+  it('remplace une image de page (l’ancienne est supprimée) ; aucune suppression possible', async () => {
+    const admin = await loginAdmin();
+    const first = await upload(admin, '/site-images/home-hero', 'PUT', { alt: 'Ruches au rucher', file: jpegFile(1920, 1080) });
+    expect(first.status).toBe(200);
+    const { src_path: firstPath } = await json<{ src_path: string }>(first);
+
+    await upload(admin, '/site-images/home-hero', 'PUT', { alt: 'Nouvelle bannière', file: jpegFile(1600, 900) });
+    expect((await api(firstPath)).status).toBe(404);
+    expect((await env.FILES.list()).objects).toHaveLength(1);
+    expect(await json<{ alt: string }[]>(await api('/api/site-images'))).toEqual([
+      expect.objectContaining({ slot: 'home-hero', alt: 'Nouvelle bannière', width: 1600 }),
+    ]);
+
+    expect((await send(admin, '/site-images/home-hero', 'DELETE')).status).toBe(404);
+    expect(await getDb(env).select().from(siteImages)).toHaveLength(1);
+    expect((await upload(admin, '/site-images/inconnu', 'PUT', { alt: 'xxx', file: jpegFile(10, 10) })).status).toBe(422);
+  });
+});

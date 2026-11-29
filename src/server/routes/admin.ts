@@ -1,0 +1,488 @@
+import { Hono } from 'hono';
+import { asc, desc, eq, max } from 'drizzle-orm';
+import { z } from 'zod';
+import {
+  EVENT_CATEGORIES,
+  GALLERY_CATEGORIES,
+  PHOTO_STATUSES,
+  RESOURCE_CATEGORIES,
+  RESOURCE_TYPES,
+  SITE_IMAGE_SLOTS,
+  VISIBILITIES,
+  events,
+  galleryAlbums,
+  galleryImages,
+  resources,
+  siteImages,
+} from '../../db/schema';
+import type { EventRow } from '../../db/schema';
+import { requireCsrf, requireSession } from '../auth';
+import type { ActiveSession } from '../auth';
+import { getDb } from '../db';
+import { ApiError, parseId, parseOrThrow } from '../errors';
+import { MAX_IMAGE_WIDTH, MAX_THUMBNAIL_WIDTH, readJpegUpload, readPdfUpload } from '../images';
+import {
+  deletePrivateFile,
+  deletePublicMedia,
+  privateKey,
+  publicKey,
+  publicMediaPath,
+  randomName,
+} from '../storage';
+import type { PublicFolder } from '../storage';
+
+/**
+ * Administration (/api/admin/...) : session admin obligatoire, jeton CSRF pour toute écriture.
+ * Mêmes adresses et mêmes réponses que l'ancienne API Python.
+ */
+export const adminRoutes = new Hono<{ Bindings: Env; Variables: { session: ActiveSession } }>();
+
+adminRoutes.use('*', requireSession('admin'));
+adminRoutes.use('*', requireCsrf);
+adminRoutes.use('*', async (c, next) => {
+  await next();
+  c.header('Cache-Control', 'no-store');
+});
+
+const nowIso = () => new Date().toISOString();
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const day = z.string().regex(DAY).refine((value) => !Number.isNaN(Date.parse(value)), 'date invalide');
+const trimmed = (maxLength: number) => z.string().trim().max(maxLength);
+const optionalText = (maxLength: number) =>
+  z
+    .string()
+    .trim()
+    .max(maxLength)
+    .nullish()
+    .transform((value) => (value ? value : null));
+
+async function readJson(request: Request): Promise<unknown> {
+  return request.json().catch(() => {
+    throw new ApiError(422, 'validation_error', 'Corps de requête JSON attendu.');
+  });
+}
+
+/** Champ texte d'un formulaire multipart (les fichiers sont ignorés). */
+function formText(form: Record<string, unknown>, name: string): string | undefined {
+  const value = form[name];
+  return typeof value === 'string' ? value : undefined;
+}
+
+async function storeImage(env: Env, folder: PublicFolder, bytes: Uint8Array): Promise<string> {
+  const name = randomName('.jpg');
+  await env.FILES.put(publicKey(folder, name), bytes, { httpMetadata: { contentType: 'image/jpeg' } });
+  return publicMediaPath(folder, name);
+}
+
+// ─── Vue d'ensemble ─────────────────────────────────────────────────────────
+
+adminRoutes.get('/content', async (c) => {
+  const db = getDb(c.env);
+  const [albums, photos, docs] = await Promise.all([
+    db.select().from(galleryAlbums).orderBy(asc(galleryAlbums.id)),
+    db.select().from(galleryImages).orderBy(asc(galleryImages.position), asc(galleryImages.id)),
+    db.select().from(resources).orderBy(asc(resources.id)),
+  ]);
+  return c.json({
+    albums: albums.map((album) => ({
+      id: album.id,
+      title: album.title,
+      description: album.description,
+      album_date: album.albumDate,
+      season: album.season,
+      category: album.category,
+      visibility: album.visibility,
+      photos: photos
+        .filter((p) => p.albumId === album.id)
+        .map((p) => ({
+          id: p.id,
+          alt: p.alt,
+          caption: p.caption,
+          status: p.status,
+          src_path: p.srcPath,
+          thumbnail_path: p.thumbnailPath,
+        })),
+    })),
+    resources: docs.map((r) => ({
+      id: r.id,
+      title: r.title,
+      description: r.description,
+      category: r.category,
+      type: r.type,
+      visibility: r.visibility,
+      is_available: r.isAvailable,
+    })),
+  });
+});
+
+// ─── Activités ──────────────────────────────────────────────────────────────
+
+function eventOut(e: EventRow) {
+  return {
+    id: e.id,
+    title: e.title,
+    description: e.description,
+    start_date: e.startDate,
+    end_date: e.endDate,
+    location: e.location,
+    category: e.category,
+    visibility: e.visibility,
+  };
+}
+
+const eventFields = {
+  title: trimmed(200).min(1),
+  description: trimmed(5000),
+  start_date: day,
+  end_date: day.nullish(),
+  location: optionalText(200),
+  category: z.enum(EVENT_CATEGORIES),
+  visibility: z.enum(VISIBILITIES),
+};
+
+const eventCreateSchema = z
+  .object({ ...eventFields, description: eventFields.description.default(''), visibility: eventFields.visibility.default('public') })
+  .strict();
+const eventPatchSchema = z.object(eventFields).partial().strict();
+
+function checkDates(start: string, end: string | null | undefined) {
+  if (end && end < start) {
+    throw new ApiError(422, 'validation_error', 'La date de fin doit être après la date de début.');
+  }
+}
+
+adminRoutes.get('/events', async (c) => {
+  const rows = await getDb(c.env).select().from(events).orderBy(desc(events.startDate));
+  return c.json(rows.map(eventOut));
+});
+
+adminRoutes.post('/events', async (c) => {
+  const input = parseOrThrow(eventCreateSchema, await readJson(c.req.raw));
+  checkDates(input.start_date, input.end_date);
+  const [created] = await getDb(c.env)
+    .insert(events)
+    .values({
+      title: input.title,
+      description: input.description,
+      startDate: input.start_date,
+      endDate: input.end_date ?? null,
+      location: input.location,
+      category: input.category,
+      visibility: input.visibility,
+    })
+    .returning();
+  if (!created) throw new ApiError(500, 'internal_error', 'Création impossible.');
+  return c.json(eventOut(created), 201);
+});
+
+adminRoutes.patch('/events/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const input = parseOrThrow(eventPatchSchema, await readJson(c.req.raw));
+  const db = getDb(c.env);
+  const current = await db.query.events.findFirst({ where: eq(events.id, id) });
+  if (!current) throw new ApiError(404, 'not_found', 'Événement introuvable.');
+  const startDate = input.start_date ?? current.startDate;
+  const endDate = input.end_date === undefined ? current.endDate : input.end_date;
+  checkDates(startDate, endDate);
+  const [updated] = await db
+    .update(events)
+    .set({
+      ...(input.title !== undefined && { title: input.title }),
+      ...(input.description !== undefined && { description: input.description }),
+      ...(input.location !== undefined && { location: input.location }),
+      ...(input.category !== undefined && { category: input.category }),
+      ...(input.visibility !== undefined && { visibility: input.visibility }),
+      startDate,
+      endDate: endDate ?? null,
+      updatedAt: nowIso(),
+    })
+    .where(eq(events.id, id))
+    .returning();
+  if (!updated) throw new ApiError(404, 'not_found', 'Événement introuvable.');
+  return c.json(eventOut(updated));
+});
+
+adminRoutes.delete('/events/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const deleted = await getDb(c.env).delete(events).where(eq(events.id, id)).returning({ id: events.id });
+  if (deleted.length === 0) throw new ApiError(404, 'not_found', 'Événement introuvable.');
+  return c.body(null, 204);
+});
+
+// ─── Documents (PDF) ────────────────────────────────────────────────────────
+
+const resourceCreateSchema = z.object({
+  title: trimmed(200).min(1),
+  category: z.enum(RESOURCE_CATEGORIES),
+  type: z.enum(RESOURCE_TYPES),
+  visibility: z.enum(VISIBILITIES).default('draft'),
+  description: optionalText(2000),
+});
+
+const resourcePatchSchema = z
+  .object({
+    title: trimmed(200).min(1),
+    description: optionalText(2000),
+    category: z.enum(RESOURCE_CATEGORIES),
+    visibility: z.enum(VISIBILITIES),
+  })
+  .partial()
+  .strict();
+
+/** Ajoute une ressource. Un PDF est stocké dans la partie PRIVÉE de R2, jamais servi directement. */
+adminRoutes.post('/resources', async (c) => {
+  const form = await c.req.parseBody();
+  const input = parseOrThrow(resourceCreateSchema, {
+    title: formText(form, 'title'),
+    category: formText(form, 'category'),
+    type: formText(form, 'type'),
+    visibility: formText(form, 'visibility'),
+    description: formText(form, 'description'),
+  });
+  let fileName: string | null = null;
+  if (form.file instanceof File) {
+    const bytes = await readPdfUpload(form.file);
+    fileName = randomName('.pdf');
+    await c.env.FILES.put(privateKey(fileName), bytes, { httpMetadata: { contentType: 'application/pdf' } });
+  }
+  const [created] = await getDb(c.env)
+    .insert(resources)
+    .values({ ...input, filePath: fileName, isAvailable: fileName !== null })
+    .returning();
+  if (!created) throw new ApiError(500, 'internal_error', 'Création impossible.');
+  return c.json({ id: created.id, is_available: created.isAvailable }, 201);
+});
+
+adminRoutes.patch('/resources/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const input = parseOrThrow(resourcePatchSchema, await readJson(c.req.raw));
+  const [updated] = await getDb(c.env)
+    .update(resources)
+    .set({ ...input, updatedAt: nowIso() })
+    .where(eq(resources.id, id))
+    .returning();
+  if (!updated) throw new ApiError(404, 'not_found', 'Ressource introuvable.');
+  return c.json({ id: updated.id, visibility: updated.visibility });
+});
+
+/** Remplace le PDF : le nouveau est enregistré, puis l'ancien supprimé. */
+adminRoutes.put('/resources/:id/file', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const db = getDb(c.env);
+  const resource = await db.query.resources.findFirst({ where: eq(resources.id, id) });
+  if (!resource) throw new ApiError(404, 'not_found', 'Ressource introuvable.');
+  const form = await c.req.parseBody();
+  const bytes = await readPdfUpload(form.file);
+  const fileName = randomName('.pdf');
+  await c.env.FILES.put(privateKey(fileName), bytes, { httpMetadata: { contentType: 'application/pdf' } });
+  await db.update(resources).set({ filePath: fileName, isAvailable: true, updatedAt: nowIso() }).where(eq(resources.id, id));
+  await deletePrivateFile(c.env.FILES, resource.filePath);
+  return c.json({ id, is_available: true });
+});
+
+adminRoutes.delete('/resources/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const [deleted] = await getDb(c.env).delete(resources).where(eq(resources.id, id)).returning();
+  if (!deleted) throw new ApiError(404, 'not_found', 'Ressource introuvable.');
+  await deletePrivateFile(c.env.FILES, deleted.filePath);
+  return c.body(null, 204);
+});
+
+// ─── Galerie ────────────────────────────────────────────────────────────────
+
+const albumFields = {
+  title: trimmed(200).min(1),
+  description: trimmed(2000),
+  album_date: day.nullish(),
+  season: z
+    .string()
+    .regex(/^\d{4}-\d{4}$/)
+    .nullish(),
+  category: z.enum(GALLERY_CATEGORIES),
+  visibility: z.enum(VISIBILITIES),
+};
+const albumCreateSchema = z
+  .object({ ...albumFields, description: albumFields.description.default(''), visibility: albumFields.visibility.default('draft') })
+  .strict();
+const albumPatchSchema = z.object(albumFields).partial().strict();
+
+adminRoutes.post('/albums', async (c) => {
+  const input = parseOrThrow(albumCreateSchema, await readJson(c.req.raw));
+  const [created] = await getDb(c.env)
+    .insert(galleryAlbums)
+    .values({
+      title: input.title,
+      description: input.description,
+      albumDate: input.album_date ?? null,
+      season: input.season ?? null,
+      category: input.category,
+      visibility: input.visibility,
+    })
+    .returning();
+  if (!created) throw new ApiError(500, 'internal_error', 'Création impossible.');
+  return c.json({ id: created.id }, 201);
+});
+
+adminRoutes.patch('/albums/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const input = parseOrThrow(albumPatchSchema, await readJson(c.req.raw));
+  const [updated] = await getDb(c.env)
+    .update(galleryAlbums)
+    .set({
+      ...(input.title !== undefined && { title: input.title }),
+      ...(input.description !== undefined && { description: input.description }),
+      ...(input.album_date !== undefined && { albumDate: input.album_date }),
+      ...(input.season !== undefined && { season: input.season }),
+      ...(input.category !== undefined && { category: input.category }),
+      ...(input.visibility !== undefined && { visibility: input.visibility }),
+      updatedAt: nowIso(),
+    })
+    .where(eq(galleryAlbums.id, id))
+    .returning();
+  if (!updated) throw new ApiError(404, 'not_found', 'Album introuvable.');
+  return c.json({ id: updated.id, visibility: updated.visibility });
+});
+
+adminRoutes.delete('/albums/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const db = getDb(c.env);
+  const photos = await db.select().from(galleryImages).where(eq(galleryImages.albumId, id));
+  const deleted = await db.delete(galleryAlbums).where(eq(galleryAlbums.id, id)).returning({ id: galleryAlbums.id });
+  if (deleted.length === 0) throw new ApiError(404, 'not_found', 'Album introuvable.');
+  for (const photo of photos) {
+    await deletePublicMedia(c.env.FILES, photo.srcPath);
+    await deletePublicMedia(c.env.FILES, photo.thumbnailPath);
+  }
+  return c.body(null, 204);
+});
+
+const photoTextSchema = z.object({ alt: trimmed(300).min(3), caption: optionalText(300) });
+
+/**
+ * Ajoute une photo à un album. Le navigateur envoie la photo déjà réduite (« file ») et sa
+ * miniature (« thumbnail »), toutes deux vérifiées ici. La photo reste EN ATTENTE jusqu'à publication.
+ */
+adminRoutes.post('/albums/:id/photos', async (c) => {
+  const albumId = parseId(c.req.param('id'));
+  const db = getDb(c.env);
+  const album = await db.query.galleryAlbums.findFirst({ where: eq(galleryAlbums.id, albumId) });
+  if (!album) throw new ApiError(404, 'not_found', 'Album introuvable.');
+  const form = await c.req.parseBody();
+  const text = parseOrThrow(photoTextSchema, { alt: formText(form, 'alt'), caption: formText(form, 'caption') });
+  const main = await readJpegUpload(form.file, MAX_IMAGE_WIDTH);
+  const thumb = await readJpegUpload(form.thumbnail, MAX_THUMBNAIL_WIDTH);
+
+  const srcPath = await storeImage(c.env, 'gallery', main.bytes);
+  const thumbnailPath = await storeImage(c.env, 'gallery', thumb.bytes);
+  const [last] = await db
+    .select({ position: max(galleryImages.position) })
+    .from(galleryImages)
+    .where(eq(galleryImages.albumId, albumId));
+  const [photo] = await db
+    .insert(galleryImages)
+    .values({
+      albumId,
+      position: (last?.position ?? 0) + 1,
+      alt: text.alt,
+      caption: text.caption,
+      srcPath,
+      thumbnailPath,
+      width: main.info.width,
+      height: main.info.height,
+      status: 'pending',
+    })
+    .returning();
+  if (!photo) throw new ApiError(500, 'internal_error', 'Création impossible.');
+  return c.json({ id: photo.id, status: photo.status }, 201);
+});
+
+const photoPatchSchema = z
+  .object({ alt: trimmed(300).min(3), caption: optionalText(300), status: z.enum(PHOTO_STATUSES) })
+  .partial()
+  .strict();
+
+/** Modifie une photo. status « authorized » uniquement après accord écrit des personnes visibles. */
+adminRoutes.patch('/photos/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const input = parseOrThrow(photoPatchSchema, await readJson(c.req.raw));
+  const [updated] = await getDb(c.env)
+    .update(galleryImages)
+    .set({ ...input, updatedAt: nowIso() })
+    .where(eq(galleryImages.id, id))
+    .returning();
+  if (!updated) throw new ApiError(404, 'not_found', 'Photo introuvable.');
+  return c.json({ id: updated.id, status: updated.status });
+});
+
+/**
+ * Remplace l'image d'une photo. Elle repasse EN ATTENTE : la nouvelle image peut montrer
+ * d'autres personnes, l'autorisation doit être confirmée à nouveau.
+ */
+adminRoutes.put('/photos/:id/file', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const db = getDb(c.env);
+  const photo = await db.query.galleryImages.findFirst({ where: eq(galleryImages.id, id) });
+  if (!photo) throw new ApiError(404, 'not_found', 'Photo introuvable.');
+  const form = await c.req.parseBody();
+  const main = await readJpegUpload(form.file, MAX_IMAGE_WIDTH);
+  const thumb = await readJpegUpload(form.thumbnail, MAX_THUMBNAIL_WIDTH);
+  const srcPath = await storeImage(c.env, 'gallery', main.bytes);
+  const thumbnailPath = await storeImage(c.env, 'gallery', thumb.bytes);
+  await db
+    .update(galleryImages)
+    .set({ srcPath, thumbnailPath, width: main.info.width, height: main.info.height, status: 'pending', updatedAt: nowIso() })
+    .where(eq(galleryImages.id, id));
+  await deletePublicMedia(c.env.FILES, photo.srcPath);
+  await deletePublicMedia(c.env.FILES, photo.thumbnailPath);
+  return c.json({ id, status: 'pending' });
+});
+
+adminRoutes.delete('/photos/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const [deleted] = await getDb(c.env).delete(galleryImages).where(eq(galleryImages.id, id)).returning();
+  if (!deleted) throw new ApiError(404, 'not_found', 'Photo introuvable.');
+  await deletePublicMedia(c.env.FILES, deleted.srcPath);
+  await deletePublicMedia(c.env.FILES, deleted.thumbnailPath);
+  return c.body(null, 204);
+});
+
+// ─── Images des pages ───────────────────────────────────────────────────────
+
+const slotSchema = z.enum(SITE_IMAGE_SLOTS);
+
+adminRoutes.get('/site-images', async (c) => {
+  const rows = await getDb(c.env).select().from(siteImages).orderBy(asc(siteImages.slot));
+  return c.json(
+    rows.map((image) => ({
+      slot: image.slot,
+      src_path: image.srcPath,
+      alt: image.alt,
+      width: image.width,
+      height: image.height,
+    })),
+  );
+});
+
+/**
+ * Remplace l'image d'un emplacement de page (publiée immédiatement).
+ * Volontairement, aucune route ne supprime une image de page : elle ne peut qu'être remplacée.
+ */
+adminRoutes.put('/site-images/:slot', async (c) => {
+  const slotResult = slotSchema.safeParse(c.req.param('slot'));
+  if (!slotResult.success) throw new ApiError(422, 'validation_error', 'Emplacement d’image inconnu.');
+  const slot = slotResult.data;
+  const form = await c.req.parseBody();
+  const { alt } = parseOrThrow(z.object({ alt: trimmed(300).min(3) }), { alt: formText(form, 'alt') });
+  const main = await readJpegUpload(form.file, MAX_IMAGE_WIDTH);
+
+  const db = getDb(c.env);
+  const previous = await db.query.siteImages.findFirst({ where: eq(siteImages.slot, slot) });
+  const srcPath = await storeImage(c.env, 'site', main.bytes);
+  const values = { srcPath, alt, width: main.info.width, height: main.info.height, updatedAt: nowIso() };
+  await db
+    .insert(siteImages)
+    .values({ slot, ...values })
+    .onConflictDoUpdate({ target: siteImages.slot, set: values });
+  await deletePublicMedia(c.env.FILES, previous?.srcPath);
+  return c.json({ slot, src_path: srcPath, alt, width: main.info.width, height: main.info.height });
+});

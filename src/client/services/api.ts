@@ -1,11 +1,11 @@
 /**
  * Client HTTP centralisé pour l'API FastAPI.
- * - URL de base lue depuis VITE_API_URL (voir .env.example) ;
+ * - même adresse que le site : l'API est servie par le même Worker Cloudflare, sous /api ;
  * - toutes les erreurs réseau et HTTP sont converties en ApiClientError ;
  * - aucune donnée saisie n'est journalisée.
  */
 
-export const API_BASE_URL: string = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
+export const API_BASE_URL = '/api';
 
 export type ApiErrorKind = 'network' | 'timeout' | 'http' | 'validation' | 'unavailable' | 'unknown';
 
@@ -23,8 +23,8 @@ export class ApiClientError extends Error {
   }
 }
 
-// 60 s : le serveur Render gratuit peut mettre jusqu’à une minute à se réveiller après une période sans visite
-const DEFAULT_TIMEOUT_MS = 60_000;
+// 30 s : marge pour les envois de photos et de PDF sur une connexion lente
+const DEFAULT_TIMEOUT_MS = 30_000;
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
@@ -108,16 +108,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
 
 /**
- * Adresse complète d'un média servi par l'API (/media/...).
- * Les photos sont stockées sur le serveur de l'API, pas sur le site : avec une API
- * sur un autre domaine (production), le chemin est préfixé par l'origine de l'API.
+ * Adresse d'un média (/media/...). Les images sont servies par le même Worker que le site :
+ * le chemin est donc utilisable tel quel.
  */
 export function mediaUrl(path: string): string {
-  if (!path.startsWith('/media/')) return path;
-  try {
-    return `${new URL(API_BASE_URL).origin}${path}`;
-  } catch {
-    // API_BASE_URL relative (ex. '/api') : même origine que le site
-    return path;
-  }
+  return path;
 }

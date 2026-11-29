@@ -90,4 +90,5 @@ export type RunAction = (action: () => Promise<unknown>, success: string) => Pro
 
 export const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp';
 export const PDF_ACCEPT = 'application/pdf,.pdf';
-export const MAX_UPLOAD_HINT = 'JPEG, PNG ou WebP, 10 Mo maximum.';
+export const MAX_UPLOAD_HINT =
+  'JPEG, PNG ou WebP. Les photos sont réduites et leurs données de localisation effacées automatiquement avant l’envoi.';

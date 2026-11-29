@@ -38,10 +38,10 @@ export function AdminLoginPage() {
       } else if (caught instanceof ApiClientError && caught.status === 429) {
         setError('Trop de tentatives. Patientez une minute avant de réessayer.');
       } else if (caught instanceof ApiClientError && caught.status === 403) {
-        setError('Le serveur a refusé la requête (403) : vérifiez la configuration du relais (PROXY_SHARED_SECRET).');
+        setError('Le serveur a refusé la requête (403). Rechargez la page et réessayez.');
       } else {
         const status = caught instanceof ApiClientError && caught.status ? ` (code ${String(caught.status)})` : '';
-        setError(`Le serveur ne répond pas${status}. S’il était en veille, réessayez dans une minute.`);
+        setError(`Le serveur ne répond pas${status}. Vérifiez votre connexion et réessayez.`);
       }
     } finally {
       setSubmitting(false);

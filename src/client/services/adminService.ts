@@ -2,6 +2,7 @@ import type { SiteImageSlot } from '@/types/siteImages';
 import type { EventCategory as EventCategoryType } from '@/types/events';
 import type { SiteImageDto } from '@/services/siteImageService';
 import { apiRequest, ApiClientError, API_BASE_URL } from '@/services/api';
+import { prepareGalleryPhoto, preparePageImage } from '@/features/admin/imageProcessing';
 
 /**
  * Service d'administration. Le mot de passe admin n'est JAMAIS dans le frontend : il est
@@ -78,9 +79,12 @@ export async function createAlbum(input: AlbumInput): Promise<{ id: number }> {
 }
 
 /** Envoi multipart : le navigateur règle lui-même l'en-tête Content-Type avec la frontière. */
+/** La photo est réduite et nettoyée (métadonnées, GPS) dans le navigateur avant l'envoi. */
 export async function uploadPhoto(albumId: number, file: File, alt: string, caption?: string): Promise<{ id: number; status: string }> {
+  const { photo, thumbnail } = await prepareGalleryPhoto(file);
   const form = new FormData();
-  form.append('file', file);
+  form.append('file', photo);
+  form.append('thumbnail', thumbnail);
   form.append('alt', alt);
   if (caption) form.append('caption', caption);
 
@@ -164,8 +168,10 @@ export async function updatePhoto(
 
 /** Remplace l'image d'une photo : elle repasse « en attente » côté serveur. */
 export async function replacePhotoFile(id: number, file: File): Promise<void> {
+  const { photo, thumbnail } = await prepareGalleryPhoto(file);
   const form = new FormData();
-  form.append('file', file);
+  form.append('file', photo);
+  form.append('thumbnail', thumbnail);
   await sendMultipart(`/admin/photos/${String(id)}/file`, 'PUT', form);
 }
 
@@ -188,7 +194,7 @@ export async function getAdminSiteImages(): Promise<SiteImageDto[]> {
 
 export async function replaceSiteImage(slot: SiteImageSlot, file: File, alt: string): Promise<void> {
   const form = new FormData();
-  form.append('file', file);
+  form.append('file', await preparePageImage(file));
   form.append('alt', alt);
   await sendMultipart(`/admin/site-images/${slot}`, 'PUT', form);
 }

@@ -85,4 +85,4 @@ export function memberDocumentUrl(filename: string): string {
   return `${API_BASE_URL_FOR_DOWNLOAD}/private/member/documents/${encodeURIComponent(filename)}`;
 }
 
-const API_BASE_URL_FOR_DOWNLOAD = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
+const API_BASE_URL_FOR_DOWNLOAD = '/api';
