@@ -95,5 +95,4 @@ src/
 migrations/    Migrations SQL versionnées (générées par drizzle-kit)
 public/        Fichiers statiques (logo, images par défaut, en-têtes HTTP)
 references/    Audit du contenu de l'ancien site
-legacy-pages-redirect/  Redirection de l'ancienne adresse ruches-de-buc.pages.dev vers le site
 ```
