@@ -1,115 +1,99 @@
 # Les Ruches de Buc — Site associatif
 
-Site internet de l'association apicole **Les Ruches de Buc** (Association Loi 1901, Buc 78530, Yvelines).
+Site de l'association apicole **Les Ruches de Buc** (association loi 1901, Buc 78530, Yvelines) :
+pages publiques, espace adhérents et administration du contenu.
 
-> Modernisation du site existant : https://ruchesdebuc.jimdofree.com/
+Tout tourne sur **Cloudflare**, dans les offres gratuites, sans serveur qui s'endort :
 
----
-
-## Prérequis
-
-- **Node.js** ≥ 18.x
-- **npm** ≥ 9.x
-
----
-
-## Installation
-
-```bash
-# 1. Cloner le dépôt
-git clone <url-du-depot>
-cd les-ruches-de-buc
-
-# 2. Aller dans le dossier frontend
-cd frontend
-
-# 3. Installer les dépendances
-npm install
-
-# 4. Copier et remplir les variables d'environnement
-cp .env.example .env
-# Ouvrir .env et définir VITE_ADMIN_PASSWORD
-```
-
----
-
-## Lancement
-
-```bash
-# Depuis frontend/
-npm run dev
-```
-
-Ouvre http://localhost:5173
-
----
-
-## Scripts disponibles
-
-| Commande | Description |
+| Partie | Outil |
 |---|---|
-| `npm run dev` | Serveur de développement Vite |
-| `npm run build` | Build de production (`dist/`) |
-| `npm run preview` | Prévisualiser le build |
-| `npm run typecheck` | Vérification TypeScript (sans build) |
-| `npm run lint` | Linting ESLint (zéro warning) |
-| `npm run lint:fix` | Linting avec correction automatique |
-| `npm run format` | Formatage Prettier |
-| `npm run format:check` | Vérification Prettier |
-| `npm run test` | Tests unitaires (Vitest, run once) |
-| `npm run test:watch` | Tests en mode watch |
-| `npm run test:ui` | Interface Vitest UI |
-| `npm run test:coverage` | Rapport de couverture |
+| Site (React + Vite) et API (Hono) | un seul **Cloudflare Worker** (`src/client`, `src/server`) |
+| Base de données | **Cloudflare D1** via Drizzle (`src/db/schema.ts`, `migrations/`) |
+| Photos et PDF | **Cloudflare R2** (bucket `ruches-de-buc-fichiers`) |
+| E-mails des formulaires | **Resend** (facultatif) |
+
+Les règles du projet (stack, contraintes, règles sur le contenu) sont dans [`CLAUDE.md`](CLAUDE.md).
 
 ---
 
-## Interface d'administration
+## Lancer en local
 
-Accessible sur `/admin` avec le mot de passe défini dans `VITE_ADMIN_PASSWORD`.
+Prérequis : **Node.js 20 ou plus**.
 
-> ⚠️ **Phase 1** : Authentification côté client uniquement (temporaire).
-> À remplacer par une auth JWT via le backend FastAPI en phase 2.
-
----
-
-## Stack technique
-
-**Frontend** : React 18 + TypeScript 5 (strict) + Vite 6 + Tailwind CSS 3
-+ React Router 6 + Lucide React + Motion + Vitest + ESLint 9 + Prettier 3
-
-**Backend** (phase 2) : Python + FastAPI + SQLAlchemy + SQLite/PostgreSQL
-
----
-
-## Structure du projet
-
-```
-frontend/src/
-├── components/     # UI, layout, sections
-├── pages/          # Pages publiques + admin/
-├── features/       # Logique par domaine (admin)
-├── hooks/          # Hooks React partagés
-├── data/           # Données statiques de l'association
-├── types/          # Types TypeScript
-├── services/       # Couche API (vide en phase 1)
-├── utils/          # Utilitaires
-└── styles/         # CSS global Tailwind
+```powershell
+npm install
+copy .dev.vars.example .dev.vars        # puis remplir les mots de passe (voir ci-dessous)
+npm run db:migrate:local                 # crée les tables dans la base D1 locale
+npm run dev                              # site + API sur http://localhost:5173
 ```
 
+- Site : http://localhost:5173
+- Administration : http://localhost:5173/admin (mot de passe `ADMIN_PASSWORD` de `.dev.vars`)
+- Espace adhérents : http://localhost:5173/adherents (mot de passe `MEMBER_PASSWORD`)
+
+La base D1 et le stockage R2 locaux sont simulés dans le dossier `.wrangler/` (jamais commité).
+Pour repartir de zéro : supprimer `.wrangler/state`, puis relancer `npm run db:migrate:local`.
+
+### Commandes utiles
+
+| Commande | Rôle |
+|---|---|
+| `npm run dev` | Site + API en local |
+| `npm run test` | Tous les tests (site dans jsdom, API dans le vrai moteur Workers) |
+| `npm run typecheck` | Vérification TypeScript (site, Worker, outillage) |
+| `npm run lint` | ESLint, zéro avertissement toléré |
+| `npm run build` | Construction du site et du Worker dans `dist/` |
+| `npm run cf-typegen` | Régénère les types des bindings (`worker-configuration.d.ts`) après un changement de `wrangler.jsonc` |
+| `npm run db:generate` | Crée une migration SQL après une modification de `src/db/schema.ts` |
+| `npm run db:migrate:local` / `db:migrate:remote` | Applique les migrations à la base locale / de production |
+
 ---
 
-## Conventions
+## Variables à remplir
 
-- Composants fonctionnels React en PascalCase
-- Code en anglais, UI en français
-- TypeScript strict — `any` interdit
-- Alias `@/` pour les imports internes
-- Données officielles uniquement (pas d'invention)
+Secrets : en local dans **`.dev.vars`** (jamais commité, modèle : `.dev.vars.example`) ;
+en production avec **`npx wrangler secret put NOM`** (ou le tableau de bord Cloudflare).
 
-Voir [CLAUDE.md](./CLAUDE.md) pour la documentation complète du projet.
+| Nom | Type | Rôle |
+|---|---|---|
+| `ADMIN_PASSWORD` | secret | Mot de passe de l'administration. **16 caractères minimum**, sinon la connexion est désactivée. |
+| `MEMBER_PASSWORD` | secret | Mot de passe partagé de l'espace adhérents. 16 caractères minimum. |
+| `RESEND_API_KEY` | secret | Clé Resend. Vide : les formulaires répondent « service non configuré ». |
+| `CONTACT_RECIPIENT_ADDRESS` | variable (`wrangler.jsonc`) | Adresse qui reçoit les messages des formulaires. |
+| `CONTACT_FROM_ADDRESS` | variable (`wrangler.jsonc`) | Expéditeur des e-mails (doit être autorisé par Resend). |
+
+Changer un mot de passe (secret) déconnecte automatiquement toutes les sessions ouvertes avec l'ancien.
 
 ---
 
-## Licence
+## Déployer
 
-Usage interne — Association Les Ruches de Buc © 2019–2025
+Le déploiement est **automatique** : chaque push sur `main` est construit et publié par Cloudflare (Workers Builds).
+
+Réglages du Worker dans Cloudflare (Workers & Pages → `ruches-de-buc` → Settings → Builds) :
+
+| Réglage | Valeur |
+|---|---|
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
+| Root directory | *(vide : racine du dépôt)* |
+
+Une modification du schéma de base de données demande en plus, une fois :
+`npm run db:migrate:remote` (avec `npx wrangler login` au préalable).
+
+Déploiement manuel possible : `npm run deploy`.
+
+---
+
+## Arborescence
+
+```
+src/
+  client/      Site React (pages, composants, services d'appel à l'API)
+  server/      Worker Hono : API publique, connexion, espace adhérents, administration, médias
+  db/          Schéma Drizzle de la base D1
+migrations/    Migrations SQL versionnées (générées par drizzle-kit)
+public/        Fichiers statiques (logo, images par défaut, en-têtes HTTP)
+scripts/       Outils ponctuels (migration des données depuis l'ancienne base)
+references/    Audit du contenu de l'ancien site
+```
