@@ -138,7 +138,7 @@ describe('mots de passe non configurés', () => {
 });
 
 describe('longueur minimale des mots de passe', () => {
-  it('adhérents : 8 caractères suffisent ; admin : 16 caractères exigés', async () => {
+  it('8 caractères suffisent ; en dessous, la connexion est désactivée', async () => {
     const { Hono } = await import('hono');
     const { authRoutes } = await import('./auth');
     const { errorResponse } = await import('../errors');
@@ -146,18 +146,21 @@ describe('longueur minimale des mots de passe', () => {
     app.onError((error, c) => errorResponse(c, error));
     app.route('/api', authRoutes);
     const shortSecrets = { ...env, ADMIN_PASSWORD: 'abcd1234', MEMBER_PASSWORD: 'abcd1234' } as Env;
-    const loginWith = (path: string, ip: string) =>
+    const tooShort = { ...env, ADMIN_PASSWORD: 'abc1234', MEMBER_PASSWORD: 'abc1234' } as Env;
+    const loginWith = (path: string, ip: string, secrets = shortSecrets, password = 'abcd1234') =>
       app.request(
         path,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
-          body: JSON.stringify({ password: 'abcd1234' }),
+          body: JSON.stringify({ password }),
         },
-        shortSecrets,
+        secrets,
       );
     expect((await loginWith('/api/auth/member/login', '192.0.2.201')).status).toBe(200);
-    expect((await loginWith('/api/admin/login', '192.0.2.202')).status).toBe(401);
+    expect((await loginWith('/api/admin/login', '192.0.2.202')).status).toBe(200);
+    expect((await loginWith('/api/admin/login', '192.0.2.203', tooShort, 'abc1234')).status).toBe(401);
+    expect((await loginWith('/api/auth/member/login', '192.0.2.204', tooShort, 'abc1234')).status).toBe(401);
   });
 });
 

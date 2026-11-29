@@ -33,9 +33,8 @@ function secret(value: string | undefined): string {
 }
 
 const ROLES: Record<Role, RoleConfig> = {
-  admin: { cookie: 'rdb_admin_session', ttlHours: 4, idleMinutes: 30, password: (env) => secret(env.ADMIN_PASSWORD), minLength: 16 },
-  // Mot de passe choisi par l'association (non modifiable par nous) : minimum plus bas, compensé par le
-  // verrouillage après 5 échecs ; l'espace adhérents ne donne accès qu'à des documents en lecture.
+  admin: { cookie: 'rdb_admin_session', ttlHours: 4, idleMinutes: 30, password: (env) => secret(env.ADMIN_PASSWORD), minLength: 8 },
+  // Minimum de 8 caractères (choix du projet), compensé par le verrouillage 15 min après 5 échecs par IP
   member: { cookie: 'rdb_member_session', ttlHours: 12, idleMinutes: 60, password: (env) => secret(env.MEMBER_PASSWORD), minLength: 8 },
 };
 

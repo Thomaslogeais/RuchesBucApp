@@ -56,7 +56,7 @@ en production avec **`npx wrangler secret put NOM`** (ou le tableau de bord Clou
 
 | Nom | Type | Rôle |
 |---|---|---|
-| `ADMIN_PASSWORD` | secret | Mot de passe de l'administration. **16 caractères minimum**, sinon la connexion est désactivée. |
+| `ADMIN_PASSWORD` | secret | Mot de passe de l'administration. **8 caractères minimum** (plus long recommandé), sinon la connexion est désactivée. |
 | `MEMBER_PASSWORD` | secret | Mot de passe partagé de l'espace adhérents, choisi par l'association. **8 caractères minimum.** |
 | `RESEND_API_KEY` | secret | Clé Resend. Vide : les formulaires répondent « service non configuré ». |
 | `CONTACT_RECIPIENT_ADDRESS` | variable (`wrangler.jsonc`) | Adresse qui reçoit les messages des formulaires. |
