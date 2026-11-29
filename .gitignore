@@ -87,3 +87,6 @@ htmlcov/
 code422.txt
 contact_check.json
 install.bat
+
+# ─── Migration des données (fichiers produits, contenu réel) ─────────────────
+scripts/migration/out/
