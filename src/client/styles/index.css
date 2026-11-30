@@ -97,3 +97,172 @@
   }
 }
 
+/* ─── Fond vivant du site public (LivingBackground, Meadow) ──────────────
+   Seuls transform et opacity sont animés, pour rester fluide sur téléphone. */
+.living-background {
+  @apply pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-cream-100 print:hidden;
+}
+
+/* Les sections laissent voir le fond, sans gêner la lecture */
+.living-site main section.bg-cream-100 {
+  background-color: transparent;
+}
+
+.living-site main section[aria-labelledby].bg-white:not(.border) {
+  background-color: rgb(255 255 255 / 0.72);
+}
+
+.living-glow {
+  @apply absolute rounded-full;
+  width: 90vmax;
+  height: 90vmax;
+  animation: living-glow 26s ease-in-out infinite alternate;
+}
+
+.living-glow-honey {
+  top: -45vmax;
+  right: -25vmax;
+  background: radial-gradient(closest-side, rgb(245 205 110 / 0.5), transparent);
+}
+
+.living-glow-green {
+  bottom: -50vmax;
+  left: -30vmax;
+  background: radial-gradient(closest-side, rgb(159 202 73 / 0.35), transparent);
+  animation-delay: -13s;
+}
+
+.living-cell {
+  fill: rgb(255 255 255 / 0.22);
+  stroke: theme('colors.honey.500');
+  stroke-opacity: 0.25;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.living-cell-honey {
+  fill: theme('colors.honey.300');
+  opacity: 0.4;
+  animation: living-cell 7s ease-in-out infinite alternate;
+}
+
+.living-bee {
+  @apply absolute left-0;
+  animation: living-fly 35s linear infinite;
+}
+
+.living-drift {
+  animation: living-drift 6.5s ease-in-out infinite alternate;
+}
+
+.living-bob {
+  animation: living-bob 1.7s ease-in-out infinite alternate;
+}
+
+.bee-wing {
+  animation: bee-wing 0.18s ease-in-out infinite alternate;
+}
+
+.bee-wing-front {
+  animation-delay: -0.09s;
+}
+
+.meadow {
+  @apply pointer-events-none relative h-28 overflow-hidden print:hidden;
+}
+
+.meadow-flower {
+  @apply absolute bottom-3;
+  transform-origin: bottom center;
+  animation: meadow-sway 4.5s ease-in-out infinite alternate;
+}
+
+.meadow-bee {
+  @apply absolute top-3 w-9;
+  animation: meadow-visit 11s ease-in-out infinite alternate;
+}
+
+.animations-paused :is(.living-background, .meadow) * {
+  animation-play-state: paused !important;
+}
+
+@keyframes living-glow {
+  to {
+    transform: translate(-8vmax, 6vmax);
+  }
+}
+
+@keyframes living-cell {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+
+@keyframes living-fly {
+  from {
+    transform: translateX(-80px);
+  }
+  to {
+    transform: translateX(calc(100vw + 80px));
+  }
+}
+
+@keyframes living-drift {
+  from {
+    transform: translateY(-5vh);
+  }
+  to {
+    transform: translateY(6vh);
+  }
+}
+
+@keyframes living-bob {
+  from {
+    transform: translateY(-7px) rotate(-7deg);
+  }
+  to {
+    transform: translateY(7px) rotate(6deg);
+  }
+}
+
+@keyframes bee-wing {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@keyframes meadow-sway {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes meadow-visit {
+  from {
+    transform: translate(-40px, 10px);
+  }
+  50% {
+    transform: translate(30px, -4px);
+  }
+  to {
+    transform: translate(70px, 14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .living-background *,
+  .meadow * {
+    animation: none !important;
+  }
+
+  .living-bee {
+    transform: translateX(calc(var(--rest) - 50%));
+  }
+}
+

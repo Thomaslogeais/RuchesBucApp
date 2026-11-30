@@ -43,7 +43,7 @@ export function HeroSection() {
         {/* Photographie — se fond dans le fond crème via un dégradé en bord d'image */}
         <div className="relative mx-auto aspect-[4/5] w-full max-w-md lg:max-w-none">
           <div
-            className="absolute inset-0"
+            className="absolute inset-0 overflow-hidden rounded-[2rem]"
             style={{
               maskImage:
                 'radial-gradient(ellipse 72% 78% at 50% 48%, black 60%, transparent 100%)',
