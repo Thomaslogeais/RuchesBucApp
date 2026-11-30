@@ -38,6 +38,7 @@ memberRoutes.get('/member/resources', async (c) => {
       file_size: r.fileSize,
       member_section: r.memberSection,
       season: r.season,
+      has_cover: r.coverName !== null,
     })),
   );
 });
@@ -70,6 +71,16 @@ memberRoutes.get('/member/news-photos/:id', async (c) => {
   const photo = await getDb(c.env).query.memberNewsImages.findFirst({ where: eq(memberNewsImages.id, id) });
   const object = photo && (await c.env.FILES.get(privateKey(photo.fileName)));
   if (!object) throw new ApiError(404, 'not_found', 'Photo introuvable.');
+  return new Response(object.body, { headers: { 'Content-Type': 'image/jpeg' } });
+});
+
+/** Vignette d'un document, avec les mêmes droits que le document lui-même. */
+memberRoutes.get('/member/covers/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const resource = await getDb(c.env).query.resources.findFirst({ where: eq(resources.id, id) });
+  const object =
+    resource?.coverName && resource.visibility !== 'draft' ? await c.env.FILES.get(privateKey(resource.coverName)) : null;
+  if (!object) throw new ApiError(404, 'not_found', 'Image introuvable.');
   return new Response(object.body, { headers: { 'Content-Type': 'image/jpeg' } });
 });
 

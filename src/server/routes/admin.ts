@@ -308,6 +308,7 @@ adminRoutes.delete('/resources/:id', async (c) => {
   const [deleted] = await getDb(c.env).delete(resources).where(eq(resources.id, id)).returning();
   if (!deleted) throw new ApiError(404, 'not_found', 'Ressource introuvable.');
   await deletePrivateFile(c.env.FILES, deleted.filePath);
+  await deletePrivateFile(c.env.FILES, deleted.coverName);
   return c.body(null, 204);
 });
 

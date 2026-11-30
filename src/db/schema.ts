@@ -30,6 +30,9 @@ export const SITE_IMAGE_SLOTS = [
   'association-operating',
   'activities-hero',
   'join-hero',
+  'operating-activites',
+  'operating-debutants',
+  'operating-ruchers',
   'board-president',
   'board-tresorier',
   'board-vice-president',
@@ -83,6 +86,8 @@ export const resources = sqliteTable(
     memberSection: text('member_section', { enum: MEMBER_SECTIONS }),
     // Saison apicole, ex. « 2026-2027 »
     season: text('season'),
+    // Vignette (R2, clé private/<nom>) affichée dans l'espace adhérents uniquement
+    coverName: text('cover_name'),
     // Un document n'est proposé au téléchargement que s'il est réellement présent
     isAvailable: integer('is_available', { mode: 'boolean' }).notNull().default(false),
     visibility: text('visibility', { enum: VISIBILITIES }).notNull().default('draft'),

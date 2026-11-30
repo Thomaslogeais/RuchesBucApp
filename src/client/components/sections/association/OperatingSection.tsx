@@ -2,13 +2,34 @@ import { Container } from '@/components/ui/Container';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { OPERATING_ITEMS } from '@/data/association-page';
 import { useSiteImage } from '@/hooks/useSiteImage';
+import type { SiteImageSlot } from '@/types/siteImages';
+
+/** Une image par bloc, modifiable dans l'administration. */
+const SLOTS: Record<string, SiteImageSlot> = {
+  organisation: 'association-operating',
+  'activites-collectives': 'operating-activites',
+  debutants: 'operating-debutants',
+  ruchers: 'operating-ruchers',
+};
+
+function OperatingImage({ itemId }: { itemId: string }) {
+  const image = useSiteImage(SLOTS[itemId] ?? 'association-operating');
+  return (
+    <img
+      src={image.src}
+      alt={image.alt}
+      loading="lazy"
+      decoding="async"
+      className="aspect-[4/3] w-full rounded-xl2 bg-cream-200 object-cover"
+    />
+  );
+}
 
 /**
  * Fonctionnement : composition texte/image alternée avec fond blanc.
  * Présentation éditoriale (titres + paragraphes), sans grille de cartes.
  */
 export function OperatingSection() {
-  const image = useSiteImage('association-operating');
   return (
     <section aria-labelledby="operating-heading" className="bg-white py-16 sm:py-24">
       <Container>
@@ -30,13 +51,7 @@ export function OperatingSection() {
                 <p className="mt-4 text-base leading-relaxed text-ink-muted">{item.description}</p>
                 <p className="mt-3 text-xs text-ink-soft">Source : {item.source}</p>
               </div>
-              <img
-                src={image.src}
-                alt={image.custom ? image.alt : `Illustration provisoire : ${item.title}`}
-                loading="lazy"
-                decoding="async"
-                className="aspect-[4/3] w-full rounded-xl2 bg-cream-200 object-cover"
-              />
+              <OperatingImage itemId={item.id} />
             </article>
           ))}
         </div>

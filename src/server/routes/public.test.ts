@@ -82,6 +82,11 @@ describe('API publique', () => {
     expect(JSON.stringify(body)).not.toContain('secret');
 
     expect((await api(`/api/albums/${String(hidden.id)}`)).status).toBe(404);
+
+    // L'aperçu de l'accueil respecte les mêmes règles
+    await db.insert(galleryImages).values({ albumId: hidden.id, alt: 'Brouillon', status: 'authorized', width: 4, height: 3, thumbnailPath: '/media/gallery/b.jpg' });
+    const preview = await json<{ alt: string; album_id: number }[]>(await api('/api/gallery-preview'));
+    expect(preview.map((p) => [p.alt, p.album_id])).toEqual([['Publiée', album.id]]);
   });
 
   it('renvoie les images de page choisies par l’admin', async () => {

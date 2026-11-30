@@ -30,7 +30,7 @@ export const SITE_IMAGE_SLOTS: readonly SiteImageSlotInfo[] = [
   },
   {
     slot: 'association-operating',
-    label: 'Image « Fonctionnement »',
+    label: 'Fonctionnement : Organisation',
     page: 'L’association',
     defaultSrc: PLACEHOLDER,
     defaultAlt: 'Illustration provisoire du fonctionnement de l’association',
@@ -48,6 +48,27 @@ export const SITE_IMAGE_SLOTS: readonly SiteImageSlotInfo[] = [
     page: 'Nous rejoindre',
     defaultSrc: PLACEHOLDER,
     defaultAlt: 'Illustration provisoire : une découverte de l’apiculture au rucher',
+  },
+  {
+    slot: 'operating-activites',
+    label: 'Fonctionnement : Activités collectives',
+    page: 'L’association',
+    defaultSrc: PLACEHOLDER,
+    defaultAlt: 'Illustration provisoire : Activités collectives',
+  },
+  {
+    slot: 'operating-debutants',
+    label: 'Fonctionnement : Accompagnement des débutants',
+    page: 'L’association',
+    defaultSrc: PLACEHOLDER,
+    defaultAlt: 'Illustration provisoire : Accompagnement des débutants',
+  },
+  {
+    slot: 'operating-ruchers',
+    label: 'Fonctionnement : Ruchers collectifs',
+    page: 'L’association',
+    defaultSrc: PLACEHOLDER,
+    defaultAlt: 'Illustration provisoire : Ruchers collectifs',
   },
   {
     slot: 'board-president',

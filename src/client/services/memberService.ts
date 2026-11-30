@@ -30,6 +30,7 @@ export interface MemberDocument {
   file_size: string | null;
   member_section: MemberSection | null;
   season: string | null;
+  has_cover: boolean;
 }
 
 export interface MemberNews {
@@ -102,6 +103,11 @@ export async function listMemberNews(signal?: AbortSignal): Promise<MemberNews[]
 /** Adresse du téléchargement authentifié : le cookie de session est envoyé par le navigateur. */
 export function memberDocumentUrl(filename: string): string {
   return `${API_BASE_URL_FOR_DOWNLOAD}/private/member/documents/${encodeURIComponent(filename)}`;
+}
+
+/** Vignette d'un document : servie uniquement avec la session adhérent. */
+export function memberCoverUrl(id: number): string {
+  return `${API_BASE_URL_FOR_DOWNLOAD}/private/member/covers/${String(id)}`;
 }
 
 /** Photo d'une actualité : servie uniquement avec la session adhérent. */

@@ -29,6 +29,13 @@
       "when": 1796046717054,
       "tag": "0003_member_news_images",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796047963841,
+      "tag": "0004_resource_covers",
+      "breakpoints": true
     }
   ]
 }

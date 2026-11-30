@@ -113,6 +113,18 @@ describe('espace adhérents', () => {
     const file = await api(`/api/private/member/documents/${String(reserved?.id)}`, { headers: { Cookie: cookie } });
     expect(file.status).toBe(200);
     expect(await file.text()).toBe('%PDF-1.4 cr');
+
+    // Vignette : refusée sans session, et aussi pour un brouillon
+    await env.FILES.put('private/v.jpg', 'jpeg');
+    await getDb(env).update(resources).set({ coverName: 'v.jpg' });
+    const rows = await getDb(env).select().from(resources);
+    for (const row of rows) {
+      const url = `/api/private/member/covers/${String(row.id)}`;
+      expect((await api(url)).status).toBe(401);
+      const cover = await api(url, { headers: { Cookie: cookie } });
+      expect(cover.status).toBe(row.visibility === 'draft' ? 404 : 200);
+      await cover.arrayBuffer();
+    }
   });
 });
 

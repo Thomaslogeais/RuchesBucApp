@@ -83,6 +83,18 @@ function mapSummaryDto(dto: PublicAlbumSummaryDto): GalleryAlbum {
   };
 }
 
+export interface PreviewPhoto {
+  id: number;
+  album_id: number;
+  alt: string;
+  thumbnail_path: string;
+}
+
+/** Photos publiées tirées au hasard par le serveur (aperçu de l'accueil). */
+export async function getRandomPhotos(): Promise<PreviewPhoto[]> {
+  return apiRequest<PreviewPhoto[]>('/gallery-preview');
+}
+
 /** Implémentation HTTP : consomme GET /api/albums et GET /api/albums/{id}. */
 export const apiGalleryService: GalleryService = {
   async getAlbums() {

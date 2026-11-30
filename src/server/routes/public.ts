@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { events, galleryAlbums, galleryImages, resources, siteImages } from '../../db/schema';
 import type { AlbumRow, ImageRow, ResourceRow } from '../../db/schema';
 import { getDb } from '../db';
@@ -130,6 +130,30 @@ publicRoutes.get('/albums', async (c) => {
     albums.map((a) => a.id),
   );
   return c.json(albums.map((album) => albumSummary(album, photos.get(album.id) ?? [])));
+});
+
+/** Photos publiées tirées au hasard, pour l'aperçu de la page d'accueil. */
+publicRoutes.get('/gallery-preview', async (c) => {
+  const rows = await getDb(c.env)
+    .select({
+      id: galleryImages.id,
+      album_id: galleryImages.albumId,
+      alt: galleryImages.alt,
+      thumbnail_path: galleryImages.thumbnailPath,
+    })
+    .from(galleryImages)
+    .innerJoin(galleryAlbums, eq(galleryImages.albumId, galleryAlbums.id))
+    .where(
+      and(
+        eq(galleryAlbums.visibility, 'public'),
+        eq(galleryImages.status, 'authorized'),
+        isNotNull(galleryImages.thumbnailPath),
+      ),
+    )
+    .orderBy(sql`RANDOM()`)
+    .limit(8);
+  c.header('Cache-Control', 'no-store');
+  return c.json(rows);
 });
 
 publicRoutes.get('/albums/:id', async (c) => {

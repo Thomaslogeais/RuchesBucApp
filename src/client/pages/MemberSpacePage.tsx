@@ -12,6 +12,7 @@ import { formatDateFr } from '@/features/activities/eventUtils';
 import {
   listMemberDocuments,
   listMemberNews,
+  memberCoverUrl,
   memberDocumentUrl,
   memberNewsPhotoUrl,
   type MemberDocument,
@@ -202,7 +203,16 @@ function DocumentCard({ doc }: { doc: MemberDocument }) {
     'mt-3 mr-4 inline-flex items-center gap-1.5 text-sm font-medium text-honey-700 hover:text-honey-800';
   return (
     <li className="flex items-start gap-4 rounded-xl2 border border-ink/10 bg-white p-5">
-      <Icon size={22} className="mt-0.5 shrink-0 text-honey-600" aria-hidden="true" />
+      {doc.has_cover ? (
+        <img
+          src={memberCoverUrl(doc.id)}
+          alt=""
+          loading="lazy"
+          className="aspect-[4/3] w-24 shrink-0 rounded-lg bg-cream-200 object-contain sm:w-28"
+        />
+      ) : (
+        <Icon size={22} className="mt-0.5 shrink-0 text-honey-600" aria-hidden="true" />
+      )}
       <div className="min-w-0 flex-1">
         <p className="font-medium text-ink">{doc.title}</p>
         {doc.description && <p className="mt-1 whitespace-pre-line text-sm text-ink-muted">{doc.description}</p>}
