@@ -1,6 +1,10 @@
 /** Emplacements d'image des pages publiques (identiques à SiteImageSlot côté backend). */
 export type SiteImageSlot =
   | 'home-hero'
+  | 'home-formations'
+  | 'home-ruchers'
+  | 'home-recoltes'
+  | 'home-about'
   | 'association-hero'
   | 'association-history'
   | 'association-operating'

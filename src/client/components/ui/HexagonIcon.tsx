@@ -15,13 +15,13 @@ const SIZE_STYLES: Record<NonNullable<HexagonIconProps['size']>, string> = {
 };
 
 const VARIANT_STYLES: Record<NonNullable<HexagonIconProps['variant']>, string> = {
-  honey: 'border-honey-500 text-honey-600',
-  forest: 'border-forest-500 text-forest-500',
+  honey: 'text-honey-600',
+  forest: 'text-forest-500',
 };
 
 /**
  * Icône encadrée d'un contour hexagonal fin — motif récurrent du design "Les Ruches de Buc".
- * Le hexagone est dessiné en clip-path pour rester purement décoratif (icône réelle = aria-hidden le cas échéant).
+ * L'hexagone est dessiné en SVG et reste purement décoratif (icône réelle = aria-hidden le cas échéant).
  */
 export function HexagonIcon({ icon, size = 'md', variant = 'honey', className }: HexagonIconProps) {
   return (
@@ -32,14 +32,20 @@ export function HexagonIcon({ icon, size = 'md', variant = 'honey', className }:
         className,
       )}
     >
-      <span
-        className={cn(
-          'absolute inset-0 border-[1.5px]',
-          VARIANT_STYLES[variant],
-        )}
-        style={{ clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)' }}
+      <svg
+        viewBox="0 0 100 100"
+        className={cn('absolute inset-0 h-full w-full', VARIANT_STYLES[variant])}
         aria-hidden="true"
-      />
+      >
+        <polygon
+          points="50,3 91,26.5 91,73.5 50,97 9,73.5 9,26.5"
+          fill="#FFFFFF"
+          fillOpacity="0.6"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+        />
+      </svg>
       <span className={cn('relative flex items-center justify-center', VARIANT_STYLES[variant])}>
         {icon}
       </span>

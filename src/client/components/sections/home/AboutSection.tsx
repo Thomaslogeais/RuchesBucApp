@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
-import { ImageCard } from '@/components/ui/ImageCard';
+import { SiteImageCard } from '@/components/ui/SiteImageCard';
 import { ASSOCIATION_INFO } from '@/data/association';
 
 /**
@@ -13,8 +13,8 @@ export function AboutSection() {
     <section aria-labelledby="about-heading" className="py-16 sm:py-20">
       <Container>
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-          <ImageCard
-            alt="Adhérents de l'association réunis au rucher du Pré Clos"
+          <SiteImageCard
+            slot="home-about"
             aspect="portrait"
             className="order-last lg:order-first"
           />

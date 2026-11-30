@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Container } from '@/components/ui/Container';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { ImageCard } from '@/components/ui/ImageCard';
+import { SiteImageCard } from '@/components/ui/SiteImageCard';
 
 const RUCHER_LIFE_ITEMS = [
   {
@@ -10,21 +10,21 @@ const RUCHER_LIFE_ITEMS = [
     title: 'Nos formations',
     description: 'Cours théoriques en salle et séances pratiques au rucher, pour apprendre à chaque étape de la saison apicole.',
     to: '/activites',
-    alt: 'Adhérents suivant une formation pratique au rucher',
+    slot: 'home-formations',
   },
   {
     id: 'ruchers',
     title: 'Nos ruchers collectifs',
     description: 'Deux ruchers, au Pré Clos et au Golf de Buc, gérés collectivement par les adhérents de l\u2019association.',
     to: '/association',
-    alt: 'Vue des ruches du rucher collectif',
+    slot: 'home-ruchers',
   },
   {
     id: 'recoltes',
     title: 'Nos récoltes',
     description: 'Miellées et extractions organisées en commun, avec le matériel partagé de l\u2019association.',
     to: '/activites',
-    alt: 'Adhérent récoltant du miel au rucher',
+    slot: 'home-recoltes',
   },
 ] as const;
 
@@ -44,7 +44,7 @@ export function RucherLifeSection() {
         <div className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-3">
           {RUCHER_LIFE_ITEMS.map((item) => (
             <Link key={item.id} to={item.to} className="group block">
-              <ImageCard alt={item.alt} aspect="landscape" />
+              <SiteImageCard slot={item.slot} aspect="landscape" />
               <div className="mt-4">
                 <p className="font-display text-xl text-ink">{item.title}</p>
                 <p className="mt-1 text-sm leading-relaxed text-ink-muted">{item.description}</p>

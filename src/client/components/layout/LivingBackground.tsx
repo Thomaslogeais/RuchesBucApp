@@ -17,19 +17,9 @@ interface FlyingBee {
 const BEES: readonly FlyingBee[] = [
   { top: '17%', size: 46, duration: 31, delay: -9, rest: '46vw' },
   { top: '70%', size: 38, duration: 38, delay: -24, rest: '8vw', reverse: true },
-  { top: '42%', size: 30, duration: 44, delay: -33, rest: '92vw', reverse: true },
+  { top: '42%', size: 30, duration: 44, delay: -33, rest: '92vw', reverse: true, desktopOnly: true },
   { top: '84%', size: 52, duration: 29, delay: -4, rest: '70vw', desktopOnly: true },
-  { top: '30%', size: 26, duration: 49, delay: -18, rest: '3vw', desktopOnly: true },
   { top: '57%', size: 34, duration: 35, delay: -14, rest: '95vw', desktopOnly: true },
-  {
-    top: '11%',
-    size: 28,
-    duration: 41,
-    delay: -30,
-    rest: '80vw',
-    reverse: true,
-    desktopOnly: true,
-  },
 ];
 
 function beeStyle(bee: FlyingBee): CSSProperties & Record<'--rest', string> {

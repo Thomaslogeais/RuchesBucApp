@@ -25,6 +25,10 @@ export const GALLERY_CATEGORIES = ['rucher', 'formation', 'recolte', 'evenement'
 export const PHOTO_STATUSES = ['authorized', 'pending'] as const;
 export const SITE_IMAGE_SLOTS = [
   'home-hero',
+  'home-formations',
+  'home-ruchers',
+  'home-recoltes',
+  'home-about',
   'association-hero',
   'association-history',
   'association-operating',
