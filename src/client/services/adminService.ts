@@ -240,22 +240,36 @@ export interface AdminNews {
   body: string;
   /** Jour au format AAAA-MM-JJ */
   news_date: string;
+  photos: { id: number; alt: string }[];
 }
+
+export type AdminNewsInput = Omit<AdminNews, 'id' | 'photos'>;
 
 export async function getAdminNews(): Promise<AdminNews[]> {
   return apiRequest<AdminNews[]>('/admin/news');
 }
 
-export async function createNews(input: Omit<AdminNews, 'id'>): Promise<AdminNews> {
-  return apiRequest<AdminNews>('/admin/news', { method: 'POST', body: input, headers: { 'X-CSRF-Token': requireCsrf() } });
+export async function createNews(input: AdminNewsInput): Promise<unknown> {
+  return apiRequest('/admin/news', { method: 'POST', body: input, headers: { 'X-CSRF-Token': requireCsrf() } });
 }
 
-export async function updateNews(id: number, patch: Omit<AdminNews, 'id'>): Promise<AdminNews> {
-  return apiRequest<AdminNews>(`/admin/news/${String(id)}`, {
+export async function updateNews(id: number, patch: AdminNewsInput): Promise<unknown> {
+  return apiRequest(`/admin/news/${String(id)}`, {
     method: 'PATCH',
     body: patch,
     headers: { 'X-CSRF-Token': requireCsrf() },
   });
+}
+
+export async function addNewsPhoto(newsId: number, file: File, alt: string): Promise<void> {
+  const form = new FormData();
+  form.append('file', await preparePageImage(file));
+  form.append('alt', alt);
+  await sendMultipart(`/admin/news/${String(newsId)}/photos`, 'POST', form);
+}
+
+export async function deleteNewsPhoto(id: number): Promise<void> {
+  await apiRequest(`/admin/news-photos/${String(id)}`, { method: 'DELETE', headers: { 'X-CSRF-Token': requireCsrf() } });
 }
 
 export async function deleteNews(id: number): Promise<void> {

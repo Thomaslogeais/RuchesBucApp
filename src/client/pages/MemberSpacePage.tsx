@@ -13,6 +13,7 @@ import {
   listMemberDocuments,
   listMemberNews,
   memberDocumentUrl,
+  memberNewsPhotoUrl,
   type MemberDocument,
   type MemberNews,
 } from '@/services/memberService';
@@ -136,6 +137,22 @@ export function MemberSpacePage() {
                     <p className="text-xs text-ink-soft">{formatDateFr(item.news_date)}</p>
                     <h3 className="mt-1 font-display text-lg text-ink">{item.title}</h3>
                     {item.body && <p className="mt-2 whitespace-pre-line text-sm text-ink-muted">{item.body}</p>}
+                    {item.photos.length > 0 && (
+                      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                        {item.photos.map((photo) => (
+                          <a key={photo.id} href={memberNewsPhotoUrl(photo.id)} target="_blank" rel="noopener noreferrer">
+                            <img
+                              src={memberNewsPhotoUrl(photo.id)}
+                              alt={photo.alt}
+                              width={photo.width}
+                              height={photo.height}
+                              loading="lazy"
+                              className="aspect-[4/3] w-full rounded-xl2 bg-cream-200 object-cover"
+                            />
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

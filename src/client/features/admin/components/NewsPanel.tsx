@@ -1,7 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { formatDateFr, todayIso } from '@/features/activities/eventUtils';
-import { createNews, deleteNews, updateNews, type AdminNews } from '@/services/adminService';
-import { dangerButtonClass, Field, inputClass, linkButtonClass, Panel, primaryButtonClass, type RunAction } from './adminUi';
+import {
+  addNewsPhoto,
+  createNews,
+  deleteNews,
+  deleteNewsPhoto,
+  updateNews,
+  type AdminNews,
+  type AdminNewsInput,
+} from '@/services/adminService';
+import { dangerButtonClass, Field, FilePickButton, IMAGE_ACCEPT, inputClass, linkButtonClass, Panel, primaryButtonClass, type RunAction } from './adminUi';
 
 /** Actualités internes : visibles uniquement dans l'espace adhérents. */
 export function NewsPanel({ news, run }: { news: AdminNews[]; run: RunAction }) {
@@ -42,7 +50,29 @@ export function NewsPanel({ news, run }: { news: AdminNews[]; run: RunAction }) 
                 <div className="min-w-[12rem] flex-1">
                   <p className="font-medium text-ink">{item.title}</p>
                   <p className="text-sm text-ink-soft">{formatDateFr(item.news_date)}</p>
+                  {item.photos.map((photo) => (
+                    <p key={photo.id} className="mt-1 flex flex-wrap gap-x-3 text-sm text-ink-muted">
+                      Photo : {photo.alt}
+                      <button
+                        type="button"
+                        className={dangerButtonClass}
+                        onClick={() => {
+                          if (window.confirm('Supprimer cette photo ?')) void run(() => deleteNewsPhoto(photo.id), 'Photo supprimée.');
+                        }}
+                      >
+                        Supprimer la photo
+                      </button>
+                    </p>
+                  ))}
                 </div>
+                <FilePickButton
+                  label="Ajouter une photo"
+                  accept={IMAGE_ACCEPT}
+                  onPick={(file) => {
+                    const alt = window.prompt('Que montre la photo ? (accord des personnes visibles nécessaire)')?.trim();
+                    if (alt && alt.length >= 3) void run(() => addNewsPhoto(item.id, file, alt), 'Photo ajoutée.');
+                  }}
+                />
                 <button
                   type="button"
                   className={linkButtonClass}
@@ -81,7 +111,7 @@ function NewsForm({
   onCancel,
 }: {
   initial: AdminNews | null;
-  onSubmit: (values: Omit<AdminNews, 'id'>) => Promise<void>;
+  onSubmit: (values: AdminNewsInput) => Promise<void>;
   onCancel?: () => void;
 }) {
   const [title, setTitle] = useState(initial?.title ?? '');

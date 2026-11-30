@@ -49,6 +49,34 @@ export const SITE_IMAGE_SLOTS: readonly SiteImageSlotInfo[] = [
     defaultSrc: PLACEHOLDER,
     defaultAlt: 'Illustration provisoire : une découverte de l’apiculture au rucher',
   },
+  {
+    slot: 'board-president',
+    label: 'Portrait : Président',
+    page: 'L’association (bureau)',
+    defaultSrc: PLACEHOLDER,
+    defaultAlt: '',
+  },
+  {
+    slot: 'board-tresorier',
+    label: 'Portrait : Trésorier',
+    page: 'L’association (bureau)',
+    defaultSrc: PLACEHOLDER,
+    defaultAlt: '',
+  },
+  {
+    slot: 'board-vice-president',
+    label: 'Portrait : Vice-président',
+    page: 'L’association (bureau)',
+    defaultSrc: PLACEHOLDER,
+    defaultAlt: '',
+  },
+  {
+    slot: 'board-secretaire',
+    label: 'Portrait : Secrétaire',
+    page: 'L’association (bureau)',
+    defaultSrc: PLACEHOLDER,
+    defaultAlt: '',
+  },
 ];
 
 export function getSiteImageSlotInfo(slot: SiteImageSlot): SiteImageSlotInfo {

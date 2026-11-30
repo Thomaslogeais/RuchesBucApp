@@ -30,6 +30,10 @@ export const SITE_IMAGE_SLOTS = [
   'association-operating',
   'activities-hero',
   'join-hero',
+  'board-president',
+  'board-tresorier',
+  'board-vice-president',
+  'board-secretaire',
 ] as const;
 export const SESSION_ROLES = ['admin', 'member'] as const;
 /** Rubriques de l'espace adhérents (les actualités ont leur propre table). */
@@ -176,6 +180,23 @@ export const memberNews = sqliteTable(
     ...timestamps,
   },
   (table) => [index('member_news_date_idx').on(table.newsDate)],
+);
+
+/** Photos d'une actualité : privées, servies uniquement aux adhérents connectés. */
+export const memberNewsImages = sqliteTable(
+  'member_news_images',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    newsId: integer('news_id')
+      .notNull()
+      .references(() => memberNews.id, { onDelete: 'cascade' }),
+    // Nom aléatoire dans R2 (clé private/<nom>) ; jamais exposé
+    fileName: text('file_name').notNull(),
+    alt: text('alt').notNull(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+  },
+  (table) => [index('member_news_images_news_idx').on(table.newsId)],
 );
 
 export type NewsRow = typeof memberNews.$inferSelect;

@@ -305,3 +305,31 @@ describe('espace adhérents géré depuis l’administration', () => {
     expect(await list()).toEqual(['Ancienne']);
   });
 });
+
+describe('photos d’une actualité', () => {
+  it('restent privées, refusent le GPS et disparaissent avec l’actualité', async () => {
+    const admin = await loginAdmin();
+    const { id } = await json<{ id: number }>(await send(admin, '/news', 'POST', { title: 'Repas', news_date: '2026-11-15' }));
+    const path = `/news/${String(id)}/photos`;
+    expect((await upload(admin, path, 'POST', { alt: 'Avec GPS', file: jpegFile(800, 600, true) })).status).toBe(415);
+    expect((await upload(admin, path, 'POST', { alt: 'Le buffet', file: jpegFile(800, 600) })).status).toBe(201);
+
+    const login = await api('/api/auth/member/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: env.MEMBER_PASSWORD }),
+    });
+    const Cookie = (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const [news] = await json<{ photos: { id: number; alt: string }[] }[]>(await api('/api/private/member/news', { headers: { Cookie } }));
+    expect(news?.photos).toEqual([expect.objectContaining({ alt: 'Le buffet', width: 800 })]);
+    const url = `/api/private/member/news-photos/${String(news?.photos[0]?.id)}`;
+    expect((await api(url)).status).toBe(401);
+    const ok = await api(url, { headers: { Cookie } });
+    expect(ok.headers.get('content-type')).toBe('image/jpeg');
+    expect(ok.headers.get('cache-control')).toContain('no-store');
+    await ok.arrayBuffer();
+
+    expect((await send(admin, `/news/${String(id)}`, 'DELETE')).status).toBe(204);
+    expect((await env.FILES.list()).objects).toEqual([]);
+  });
+});

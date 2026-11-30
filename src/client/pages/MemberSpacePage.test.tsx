@@ -22,7 +22,7 @@ it('l’espace adhérents garde le bandeau, le menu et le pied de page du site',
       const body = url.endsWith('/session')
         ? { authenticated: true, csrf_token: 'x', expires_at: null }
         : url.endsWith('/news')
-          ? [{ id: 1, title: 'Repas annuel', body: '', news_date: '2026-11-15' }]
+          ? [{ id: 1, title: 'Repas annuel', body: '', news_date: '2026-11-15', photos: [{ id: 7, alt: 'Le buffet', width: 8, height: 6 }] }]
           : url.endsWith('/resources')
             ? [
                 { ...doc, id: 1, title: 'Cours 1', member_section: 'formations', season: '2026-2027' },
@@ -43,6 +43,7 @@ it('l’espace adhérents garde le bandeau, le menu et le pied de page du site',
 
   // Chaque contenu est rangé dans sa rubrique
   expect(await screen.findByText('Repas annuel')).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: 'Le buffet' })).toHaveAttribute('src', '/api/private/member/news-photos/7');
   const section = (name: string) => within(screen.getByRole('region', { name }));
   expect(section('Supports de formation').getByText('Saison 2026-2027')).toBeInTheDocument();
   expect(section('Supports de formation').getByRole('link', { name: /Voir la vidéo/ })).toHaveAttribute('href', 'https://youtu.be/x');

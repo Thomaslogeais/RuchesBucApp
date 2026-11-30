@@ -38,6 +38,7 @@ export interface MemberNews {
   body: string;
   /** Jour au format AAAA-MM-JJ */
   news_date: string;
+  photos: { id: number; alt: string; width: number; height: number }[];
 }
 
 function toState(dto: SessionDto): MemberSessionState {
@@ -101,6 +102,11 @@ export async function listMemberNews(signal?: AbortSignal): Promise<MemberNews[]
 /** Adresse du téléchargement authentifié : le cookie de session est envoyé par le navigateur. */
 export function memberDocumentUrl(filename: string): string {
   return `${API_BASE_URL_FOR_DOWNLOAD}/private/member/documents/${encodeURIComponent(filename)}`;
+}
+
+/** Photo d'une actualité : servie uniquement avec la session adhérent. */
+export function memberNewsPhotoUrl(id: number): string {
+  return `${API_BASE_URL_FOR_DOWNLOAD}/private/member/news-photos/${String(id)}`;
 }
 
 const API_BASE_URL_FOR_DOWNLOAD = '/api';

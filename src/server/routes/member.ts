@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { asc, desc, eq, inArray } from 'drizzle-orm';
-import { memberNews, resources } from '../../db/schema';
+import { memberNews, memberNewsImages, resources } from '../../db/schema';
 import { requireSession } from '../auth';
 import type { ActiveSession } from '../auth';
 import { getDb } from '../db';
@@ -44,8 +44,33 @@ memberRoutes.get('/member/resources', async (c) => {
 
 /** Actualités internes, de la plus récente à la plus ancienne. */
 memberRoutes.get('/member/news', async (c) => {
-  const rows = await getDb(c.env).select().from(memberNews).orderBy(desc(memberNews.newsDate)).limit(50);
-  return c.json(rows.map((n) => ({ id: n.id, title: n.title, body: n.body, news_date: n.newsDate })));
+  const db = getDb(c.env);
+  const rows = await db.select().from(memberNews).orderBy(desc(memberNews.newsDate)).limit(50);
+  const photos = await db
+    .select()
+    .from(memberNewsImages)
+    .where(inArray(memberNewsImages.newsId, rows.map((n) => n.id)))
+    .orderBy(asc(memberNewsImages.id));
+  return c.json(
+    rows.map((n) => ({
+      id: n.id,
+      title: n.title,
+      body: n.body,
+      news_date: n.newsDate,
+      photos: photos
+        .filter((p) => p.newsId === n.id)
+        .map((p) => ({ id: p.id, alt: p.alt, width: p.width, height: p.height })),
+    })),
+  );
+});
+
+/** Photo d'une actualité : jamais accessible sans session adhérent. */
+memberRoutes.get('/member/news-photos/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const photo = await getDb(c.env).query.memberNewsImages.findFirst({ where: eq(memberNewsImages.id, id) });
+  const object = photo && (await c.env.FILES.get(privateKey(photo.fileName)));
+  if (!object) throw new ApiError(404, 'not_found', 'Photo introuvable.');
+  return new Response(object.body, { headers: { 'Content-Type': 'image/jpeg' } });
 });
 
 /** Téléchargement par identifiant : le nom du fichier n'est jamais fourni par le visiteur. */

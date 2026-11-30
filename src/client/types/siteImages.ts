@@ -5,7 +5,11 @@ export type SiteImageSlot =
   | 'association-history'
   | 'association-operating'
   | 'activities-hero'
-  | 'join-hero';
+  | 'join-hero'
+  | 'board-president'
+  | 'board-tresorier'
+  | 'board-vice-president'
+  | 'board-secretaire';
 
 /** Image affichée à un emplacement : celle choisie par l'admin, ou l'image par défaut. */
 export interface SiteImage {

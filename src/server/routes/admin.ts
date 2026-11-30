@@ -14,6 +14,7 @@ import {
   galleryAlbums,
   galleryImages,
   memberNews,
+  memberNewsImages,
   resources,
   siteImages,
 } from '../../db/schema';
@@ -321,8 +322,17 @@ function newsOut(n: NewsRow) {
 }
 
 adminRoutes.get('/news', async (c) => {
-  const rows = await getDb(c.env).select().from(memberNews).orderBy(desc(memberNews.newsDate));
-  return c.json(rows.map(newsOut));
+  const db = getDb(c.env);
+  const [rows, photos] = await Promise.all([
+    db.select().from(memberNews).orderBy(desc(memberNews.newsDate)),
+    db.select().from(memberNewsImages).orderBy(asc(memberNewsImages.id)),
+  ]);
+  return c.json(
+    rows.map((n) => ({
+      ...newsOut(n),
+      photos: photos.filter((p) => p.newsId === n.id).map((p) => ({ id: p.id, alt: p.alt })),
+    })),
+  );
 });
 
 adminRoutes.post('/news', async (c) => {
@@ -349,8 +359,34 @@ adminRoutes.patch('/news/:id', async (c) => {
 
 adminRoutes.delete('/news/:id', async (c) => {
   const id = parseId(c.req.param('id'));
-  const deleted = await getDb(c.env).delete(memberNews).where(eq(memberNews.id, id)).returning({ id: memberNews.id });
+  const db = getDb(c.env);
+  const photos = await db.select().from(memberNewsImages).where(eq(memberNewsImages.newsId, id));
+  const deleted = await db.delete(memberNews).where(eq(memberNews.id, id)).returning({ id: memberNews.id });
   if (deleted.length === 0) throw new ApiError(404, 'not_found', 'Actualité introuvable.');
+  for (const photo of photos) await deletePrivateFile(c.env.FILES, photo.fileName);
+  return c.body(null, 204);
+});
+
+adminRoutes.post('/news/:id/photos', async (c) => {
+  const newsId = parseId(c.req.param('id'));
+  const db = getDb(c.env);
+  if (!(await db.query.memberNews.findFirst({ where: eq(memberNews.id, newsId) }))) {
+    throw new ApiError(404, 'not_found', 'Actualité introuvable.');
+  }
+  const form = await c.req.parseBody();
+  const { alt } = parseOrThrow(z.object({ alt: trimmed(300).min(3) }), { alt: formText(form, 'alt') });
+  const { bytes, info } = await readJpegUpload(form.file, MAX_IMAGE_WIDTH);
+  const fileName = randomName('.jpg');
+  await c.env.FILES.put(privateKey(fileName), bytes, { httpMetadata: { contentType: 'image/jpeg' } });
+  const [created] = await db.insert(memberNewsImages).values({ newsId, fileName, alt, ...info }).returning();
+  return c.json({ id: created?.id }, 201);
+});
+
+adminRoutes.delete('/news-photos/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const [deleted] = await getDb(c.env).delete(memberNewsImages).where(eq(memberNewsImages.id, id)).returning();
+  if (!deleted) throw new ApiError(404, 'not_found', 'Photo introuvable.');
+  await deletePrivateFile(c.env.FILES, deleted.fileName);
   return c.body(null, 204);
 });
 
