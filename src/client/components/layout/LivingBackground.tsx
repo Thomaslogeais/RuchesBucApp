@@ -1,50 +1,7 @@
 import type { CSSProperties } from 'react';
 import { Bee } from '@/components/ui/Bee';
+import { ApiaryLandscape } from './ApiaryLandscape';
 import { cn } from '@/utils/cn';
-
-interface Cell {
-  col: number;
-  row: number;
-  /** Alvéole remplie de miel, qui s'illumine doucement */
-  honey: boolean;
-}
-
-/** Morceau de rayon : « o » alvéole, « m » alvéole de miel, « . » vide. */
-const COMB_ROWS = ['omoom', 'momo', 'oom.o', 'mo.o', 'om', 'o.o', 'm'] as const;
-
-const CELLS: readonly Cell[] = COMB_ROWS.flatMap((line, row) =>
-  Array.from(line).flatMap((kind, col) =>
-    kind === '.' ? [] : [{ col, row, honey: kind === 'm' }],
-  ),
-);
-
-const HEX_RADIUS = 46;
-const HEX_WIDTH = HEX_RADIUS * Math.sqrt(3);
-
-function hexPoints({ col, row }: Cell): string {
-  const cx = (col + (row % 2) / 2 + 0.5) * HEX_WIDTH;
-  const cy = row * HEX_RADIUS * 1.5 + HEX_RADIUS;
-  const radius = HEX_RADIUS - 3;
-  return Array.from({ length: 6 }, (_, i) => {
-    const angle = (Math.PI / 3) * i - Math.PI / 2;
-    return `${(cx + radius * Math.cos(angle)).toFixed(1)},${(cy + radius * Math.sin(angle)).toFixed(1)}`;
-  }).join(' ');
-}
-
-function Honeycomb({ className }: { className: string }) {
-  return (
-    <svg viewBox="0 0 460 520" className={cn('absolute w-56 sm:w-80 lg:w-[28rem]', className)}>
-      {CELLS.map((cell, index) => (
-        <polygon
-          key={`${String(cell.col)}-${String(cell.row)}`}
-          points={hexPoints(cell)}
-          className={cn('living-cell', cell.honey && 'living-cell-honey')}
-          style={cell.honey ? { animationDelay: `${String(-index * 1.3)}s` } : undefined}
-        />
-      ))}
-    </svg>
-  );
-}
 
 interface FlyingBee {
   top: string;
@@ -87,17 +44,14 @@ function beeStyle(bee: FlyingBee): CSSProperties & Record<'--rest', string> {
 }
 
 /**
- * Fond vivant du site public : lueurs, rayons de miel et abeilles en vol.
+ * Fond vivant du site public : un rucher dans la campagne et des abeilles en vol.
  * Purement décoratif et placé derrière le contenu : ne gêne ni la lecture ni les clics.
  * Animé en CSS seulement (voir index.css).
  */
 export function LivingBackground() {
   return (
     <div className="living-background" aria-hidden="true">
-      <div className="living-glow living-glow-honey" />
-      <div className="living-glow living-glow-green" />
-      <Honeycomb className="left-0 top-0" />
-      <Honeycomb className="bottom-0 right-0 rotate-180" />
+      <ApiaryLandscape />
       {BEES.map((bee) => (
         <div
           key={bee.top}

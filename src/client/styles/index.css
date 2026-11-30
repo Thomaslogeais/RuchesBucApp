@@ -112,38 +112,26 @@
   background-color: rgb(255 255 255 / 0.72);
 }
 
-.living-glow {
-  @apply absolute rounded-full;
-  width: 90vmax;
-  height: 90vmax;
-  animation: living-glow 26s ease-in-out infinite alternate;
+/* Textes clairs un ton plus foncés : contraste suffisant sur le paysage */
+.living-site main .text-ink-soft {
+  @apply text-ink-muted;
 }
 
-.living-glow-honey {
-  top: -45vmax;
-  right: -25vmax;
-  background: radial-gradient(closest-side, rgb(245 205 110 / 0.5), transparent);
+.living-site main .text-highlight {
+  @apply text-honey-700;
 }
 
-.living-glow-green {
-  bottom: -50vmax;
-  left: -30vmax;
-  background: radial-gradient(closest-side, rgb(159 202 73 / 0.35), transparent);
-  animation-delay: -13s;
+.living-site main .eyebrow,
+.living-site main a.text-honey-600 {
+  @apply text-honey-800;
 }
 
-.living-cell {
-  fill: rgb(255 255 255 / 0.22);
-  stroke: theme('colors.honey.500');
-  stroke-opacity: 0.25;
-  stroke-width: 2;
-  stroke-linejoin: round;
+.living-sun {
+  animation: living-sun 9s ease-in-out infinite alternate;
 }
 
-.living-cell-honey {
-  fill: theme('colors.honey.300');
-  opacity: 0.4;
-  animation: living-cell 7s ease-in-out infinite alternate;
+.living-clouds {
+  animation: living-clouds 60s ease-in-out infinite alternate;
 }
 
 .living-bee {
@@ -186,18 +174,18 @@
   animation-play-state: paused !important;
 }
 
-@keyframes living-glow {
-  to {
-    transform: translate(-8vmax, 6vmax);
+@keyframes living-sun {
+  from {
+    opacity: 0.7;
   }
 }
 
-@keyframes living-cell {
+@keyframes living-clouds {
   from {
-    opacity: 0.15;
+    transform: translateX(-70px);
   }
   to {
-    opacity: 0.6;
+    transform: translateX(90px);
   }
 }
 
