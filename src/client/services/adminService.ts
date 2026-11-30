@@ -1,5 +1,6 @@
 import type { SiteImageSlot } from '@/types/siteImages';
 import type { EventCategory as EventCategoryType } from '@/types/events';
+import type { MemberSection } from '@/data/member-sections';
 import type { SiteImageDto } from '@/services/siteImageService';
 import { apiRequest, ApiClientError, API_BASE_URL } from '@/services/api';
 import { prepareGalleryPhoto, preparePageImage } from '@/features/admin/imageProcessing';
@@ -107,6 +108,9 @@ export interface AdminResource {
   type: string;
   visibility: Visibility;
   is_available: boolean;
+  external_url: string | null;
+  member_section: MemberSection | null;
+  season: string | null;
 }
 
 export interface AdminPhoto {
@@ -140,7 +144,7 @@ export async function getAdminContent(): Promise<AdminContent> {
 
 export async function updateResource(
   id: number,
-  patch: Partial<Pick<AdminResource, 'visibility' | 'title' | 'description' | 'category'>>,
+  patch: Partial<Pick<AdminResource, 'visibility' | 'title' | 'member_section' | 'season'> & { external_url: string }>,
 ): Promise<void> {
   await apiRequest(`/admin/resources/${String(id)}`, { method: 'PATCH', body: patch, headers: { 'X-CSRF-Token': requireCsrf() } });
 }
@@ -226,6 +230,36 @@ async function parseMultipartResponse<T>(response: Response): Promise<T> {
     // Corps non JSON : on garde le message générique
   }
   throw new ApiClientError('http', message, response.status);
+}
+
+// ─── Actualités internes (espace adhérents) ─────────────────────────────────
+
+export interface AdminNews {
+  id: number;
+  title: string;
+  body: string;
+  /** Jour au format AAAA-MM-JJ */
+  news_date: string;
+}
+
+export async function getAdminNews(): Promise<AdminNews[]> {
+  return apiRequest<AdminNews[]>('/admin/news');
+}
+
+export async function createNews(input: Omit<AdminNews, 'id'>): Promise<AdminNews> {
+  return apiRequest<AdminNews>('/admin/news', { method: 'POST', body: input, headers: { 'X-CSRF-Token': requireCsrf() } });
+}
+
+export async function updateNews(id: number, patch: Omit<AdminNews, 'id'>): Promise<AdminNews> {
+  return apiRequest<AdminNews>(`/admin/news/${String(id)}`, {
+    method: 'PATCH',
+    body: patch,
+    headers: { 'X-CSRF-Token': requireCsrf() },
+  });
+}
+
+export async function deleteNews(id: number): Promise<void> {
+  await apiRequest(`/admin/news/${String(id)}`, { method: 'DELETE', headers: { 'X-CSRF-Token': requireCsrf() } });
 }
 
 // ─── Événements (planning des activités) ─────────────────────────────────────

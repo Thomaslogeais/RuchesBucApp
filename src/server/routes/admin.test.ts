@@ -252,3 +252,56 @@ describe('images des pages', () => {
     expect((await upload(admin, '/site-images/inconnu', 'PUT', { alt: 'xxx', file: jpegFile(10, 10) })).status).toBe(422);
   });
 });
+
+describe('espace adhérents géré depuis l’administration', () => {
+  it('changer la visibilité conserve description, rubrique et saison', async () => {
+    const admin = await loginAdmin();
+    const [row] = await getDb(env)
+      .insert(resources)
+      .values({ title: 'Cours', category: 'documentation', type: 'pdf', description: 'Texte', memberSection: 'formations', season: '2026-2027' })
+      .returning();
+    expect((await send(admin, `/resources/${String(row?.id)}`, 'PATCH', { visibility: 'members' })).status).toBe(200);
+    expect(await getDb(env).query.resources.findFirst()).toMatchObject({
+      visibility: 'members',
+      description: 'Texte',
+      memberSection: 'formations',
+      season: '2026-2027',
+    });
+  });
+
+  it('ajoute une vidéo sans fichier, et refuse un lien dangereux ou non sécurisé', async () => {
+    const admin = await loginAdmin();
+    const video = { title: 'Essaimage', category: 'videos', type: 'video', visibility: 'members', member_section: 'formations' };
+    const ok = await upload(admin, '/resources', 'POST', { ...video, external_url: 'https://www.youtube.com/watch?v=x' });
+    expect(ok.status).toBe(201);
+    for (const external_url of ['javascript:alert(1)', 'data:text/html,x', 'http://exemple.fr', 'pas un lien']) {
+      expect((await upload(admin, '/resources', 'POST', { ...video, external_url })).status).toBe(422);
+    }
+    expect(await getDb(env).select().from(resources)).toHaveLength(1);
+  });
+
+  it('les actualités sont réservées aux adhérents, de la plus récente à la plus ancienne', async () => {
+    const admin = await loginAdmin();
+    await send(admin, '/news', 'POST', { title: 'Ancienne', news_date: '2025-09-06' });
+    const created = await send(admin, '/news', 'POST', { title: 'Récente', body: 'Texte', news_date: '2026-11-15' });
+    expect(created.status).toBe(201);
+    expect((await api('/api/private/member/news')).status).toBe(401);
+
+    const login = await api('/api/auth/member/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: env.MEMBER_PASSWORD }),
+    });
+    const Cookie = (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const list = async () => (await json<{ title: string }[]>(await api('/api/private/member/news', { headers: { Cookie } }))).map((n) => n.title);
+    expect(await list()).toEqual(['Récente', 'Ancienne']);
+    // Un adhérent ne peut rien écrire
+    expect((await api('/api/admin/news', { method: 'POST', headers: { Cookie }, body: '{}' })).status).toBe(401);
+
+    const { id } = await json<{ id: number }>(created);
+    expect((await send(admin, `/news/${String(id)}`, 'PATCH', { title: 'Modifiée' })).status).toBe(200);
+    expect(await list()).toEqual(['Modifiée', 'Ancienne']);
+    expect((await send(admin, `/news/${String(id)}`, 'DELETE')).status).toBe(204);
+    expect(await list()).toEqual(['Ancienne']);
+  });
+});

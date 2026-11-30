@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
   EVENT_CATEGORIES,
   GALLERY_CATEGORIES,
+  MEMBER_SECTIONS,
   PHOTO_STATUSES,
   RESOURCE_CATEGORIES,
   RESOURCE_TYPES,
@@ -12,10 +13,11 @@ import {
   events,
   galleryAlbums,
   galleryImages,
+  memberNews,
   resources,
   siteImages,
 } from '../../db/schema';
-import type { EventRow } from '../../db/schema';
+import type { EventRow, NewsRow } from '../../db/schema';
 import { requireCsrf, requireSession } from '../auth';
 import type { ActiveSession } from '../auth';
 import { getDb } from '../db';
@@ -54,7 +56,15 @@ const optionalText = (maxLength: number) =>
     .trim()
     .max(maxLength)
     .nullish()
-    .transform((value) => (value ? value : null));
+    // undefined = champ absent d'une modification partielle : la valeur en base est conservée
+    .transform((value) => (value === undefined ? undefined : value || null));
+const season = z
+  .string()
+  .regex(/^\d{4}-\d{4}$/)
+  .nullish();
+const memberSection = z.enum(MEMBER_SECTIONS).nullish();
+// https uniquement : jamais de lien « javascript: » ou « data: »
+const webLink = z.url({ protocol: /^https$/ }).max(500);
 
 async function readJson(request: Request): Promise<unknown> {
   return request.json().catch(() => {
@@ -111,6 +121,9 @@ adminRoutes.get('/content', async (c) => {
       type: r.type,
       visibility: r.visibility,
       is_available: r.isAvailable,
+      external_url: r.externalUrl,
+      member_section: r.memberSection,
+      season: r.season,
     })),
   });
 });
@@ -217,6 +230,9 @@ const resourceCreateSchema = z.object({
   type: z.enum(RESOURCE_TYPES),
   visibility: z.enum(VISIBILITIES).default('draft'),
   description: optionalText(2000),
+  memberSection,
+  season,
+  externalUrl: webLink.nullish(),
 });
 
 const resourcePatchSchema = z
@@ -225,6 +241,9 @@ const resourcePatchSchema = z
     description: optionalText(2000),
     category: z.enum(RESOURCE_CATEGORIES),
     visibility: z.enum(VISIBILITIES),
+    member_section: memberSection,
+    season,
+    external_url: webLink,
   })
   .partial()
   .strict();
@@ -238,6 +257,9 @@ adminRoutes.post('/resources', async (c) => {
     type: formText(form, 'type'),
     visibility: formText(form, 'visibility'),
     description: formText(form, 'description'),
+    memberSection: formText(form, 'member_section') || null,
+    season: formText(form, 'season') || null,
+    externalUrl: formText(form, 'external_url') || null,
   });
   let fileName: string | null = null;
   if (form.file instanceof File) {
@@ -255,10 +277,10 @@ adminRoutes.post('/resources', async (c) => {
 
 adminRoutes.patch('/resources/:id', async (c) => {
   const id = parseId(c.req.param('id'));
-  const input = parseOrThrow(resourcePatchSchema, await readJson(c.req.raw));
+  const { member_section, external_url, ...input } = parseOrThrow(resourcePatchSchema, await readJson(c.req.raw));
   const [updated] = await getDb(c.env)
     .update(resources)
-    .set({ ...input, updatedAt: nowIso() })
+    .set({ ...input, memberSection: member_section, externalUrl: external_url, updatedAt: nowIso() })
     .where(eq(resources.id, id))
     .returning();
   if (!updated) throw new ApiError(404, 'not_found', 'Ressource introuvable.');
@@ -285,6 +307,50 @@ adminRoutes.delete('/resources/:id', async (c) => {
   const [deleted] = await getDb(c.env).delete(resources).where(eq(resources.id, id)).returning();
   if (!deleted) throw new ApiError(404, 'not_found', 'Ressource introuvable.');
   await deletePrivateFile(c.env.FILES, deleted.filePath);
+  return c.body(null, 204);
+});
+
+// ─── Actualités internes (espace adhérents) ─────────────────────────────────
+
+const newsFields = { title: trimmed(200).min(1), body: trimmed(5000), news_date: day };
+const newsCreateSchema = z.object({ ...newsFields, body: newsFields.body.default('') }).strict();
+const newsPatchSchema = z.object(newsFields).partial().strict();
+
+function newsOut(n: NewsRow) {
+  return { id: n.id, title: n.title, body: n.body, news_date: n.newsDate };
+}
+
+adminRoutes.get('/news', async (c) => {
+  const rows = await getDb(c.env).select().from(memberNews).orderBy(desc(memberNews.newsDate));
+  return c.json(rows.map(newsOut));
+});
+
+adminRoutes.post('/news', async (c) => {
+  const { news_date, ...input } = parseOrThrow(newsCreateSchema, await readJson(c.req.raw));
+  const [created] = await getDb(c.env)
+    .insert(memberNews)
+    .values({ ...input, newsDate: news_date })
+    .returning();
+  if (!created) throw new ApiError(500, 'internal_error', 'Création impossible.');
+  return c.json(newsOut(created), 201);
+});
+
+adminRoutes.patch('/news/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const { news_date, ...input } = parseOrThrow(newsPatchSchema, await readJson(c.req.raw));
+  const [updated] = await getDb(c.env)
+    .update(memberNews)
+    .set({ ...input, newsDate: news_date, updatedAt: nowIso() })
+    .where(eq(memberNews.id, id))
+    .returning();
+  if (!updated) throw new ApiError(404, 'not_found', 'Actualité introuvable.');
+  return c.json(newsOut(updated));
+});
+
+adminRoutes.delete('/news/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const deleted = await getDb(c.env).delete(memberNews).where(eq(memberNews.id, id)).returning({ id: memberNews.id });
+  if (deleted.length === 0) throw new ApiError(404, 'not_found', 'Actualité introuvable.');
   return c.body(null, 204);
 });
 

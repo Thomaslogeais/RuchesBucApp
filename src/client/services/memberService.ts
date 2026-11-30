@@ -1,3 +1,4 @@
+import type { MemberSection } from '@/data/member-sections';
 import { apiRequest, ApiClientError } from '@/services/api';
 
 /**
@@ -25,6 +26,18 @@ export interface MemberDocument {
   category: string;
   type: string;
   is_available: boolean;
+  external_url: string | null;
+  file_size: string | null;
+  member_section: MemberSection | null;
+  season: string | null;
+}
+
+export interface MemberNews {
+  id: number;
+  title: string;
+  body: string;
+  /** Jour au format AAAA-MM-JJ */
+  news_date: string;
 }
 
 function toState(dto: SessionDto): MemberSessionState {
@@ -79,6 +92,10 @@ export async function logoutMember(): Promise<void> {
 
 export async function listMemberDocuments(signal?: AbortSignal): Promise<MemberDocument[]> {
   return apiRequest<MemberDocument[]>('/private/member/resources', { signal });
+}
+
+export async function listMemberNews(signal?: AbortSignal): Promise<MemberNews[]> {
+  return apiRequest<MemberNews[]>('/private/member/news', { signal });
 }
 
 /** Adresse du téléchargement authentifié : le cookie de session est envoyé par le navigateur. */

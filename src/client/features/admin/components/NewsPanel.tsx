@@ -1,0 +1,132 @@
+import { useState, type FormEvent } from 'react';
+import { formatDateFr, todayIso } from '@/features/activities/eventUtils';
+import { createNews, deleteNews, updateNews, type AdminNews } from '@/services/adminService';
+import { dangerButtonClass, Field, inputClass, linkButtonClass, Panel, primaryButtonClass, type RunAction } from './adminUi';
+
+/** Actualités internes : visibles uniquement dans l'espace adhérents. */
+export function NewsPanel({ news, run }: { news: AdminNews[]; run: RunAction }) {
+  const [editing, setEditing] = useState<AdminNews | null>(null);
+  const [formKey, setFormKey] = useState(0);
+
+  const close = () => {
+    setEditing(null);
+    setFormKey((key) => key + 1);
+  };
+
+  return (
+    <div className="space-y-6">
+      <Panel
+        title={editing ? `Modifier « ${editing.title} »` : 'Ajouter une actualité'}
+        description="Les actualités sont visibles uniquement dans l’espace adhérents, dès l’enregistrement."
+      >
+        <NewsForm
+          key={`${String(editing?.id ?? 'new')}-${String(formKey)}`}
+          initial={editing}
+          onCancel={editing ? close : undefined}
+          onSubmit={async (values) => {
+            const ok = editing
+              ? await run(() => updateNews(editing.id, values), 'Actualité modifiée.')
+              : await run(() => createNews(values), `Actualité « ${values.title} » ajoutée.`);
+            if (ok) close();
+          }}
+        />
+      </Panel>
+
+      <Panel title={`Actualités (${String(news.length)})`}>
+        {news.length === 0 ? (
+          <p className="text-sm text-ink-soft">Aucune actualité pour l’instant.</p>
+        ) : (
+          <ul className="divide-y divide-ink/10">
+            {news.map((item) => (
+              <li key={item.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 py-4">
+                <div className="min-w-[12rem] flex-1">
+                  <p className="font-medium text-ink">{item.title}</p>
+                  <p className="text-sm text-ink-soft">{formatDateFr(item.news_date)}</p>
+                </div>
+                <button
+                  type="button"
+                  className={linkButtonClass}
+                  onClick={() => {
+                    setEditing(item);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                >
+                  Modifier
+                </button>
+                <button
+                  type="button"
+                  className={dangerButtonClass}
+                  onClick={() => {
+                    if (window.confirm(`Supprimer « ${item.title} » ?`)) {
+                      void run(() => deleteNews(item.id), 'Actualité supprimée.').then((ok) => {
+                        if (ok && editing?.id === item.id) close();
+                      });
+                    }
+                  }}
+                >
+                  Supprimer
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+    </div>
+  );
+}
+
+function NewsForm({
+  initial,
+  onSubmit,
+  onCancel,
+}: {
+  initial: AdminNews | null;
+  onSubmit: (values: Omit<AdminNews, 'id'>) => Promise<void>;
+  onCancel?: () => void;
+}) {
+  const [title, setTitle] = useState(initial?.title ?? '');
+  const [body, setBody] = useState(initial?.body ?? '');
+  const [newsDate, setNewsDate] = useState(initial?.news_date ?? todayIso());
+  const [sending, setSending] = useState(false);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (sending) return;
+    setSending(true);
+    await onSubmit({ title: title.trim(), body: body.trim(), news_date: newsDate });
+    setSending(false);
+  };
+
+  return (
+    <form
+      onSubmit={(event) => {
+        void handleSubmit(event);
+      }}
+      className="grid gap-4 sm:grid-cols-3"
+    >
+      <div className="sm:col-span-2">
+        <Field label="Titre">
+          <input required maxLength={200} value={title} onChange={(e) => { setTitle(e.target.value); }} className={inputClass} />
+        </Field>
+      </div>
+      <Field label="Date">
+        <input required type="date" value={newsDate} onChange={(e) => { setNewsDate(e.target.value); }} className={inputClass} />
+      </Field>
+      <div className="sm:col-span-3">
+        <Field label="Texte">
+          <textarea rows={5} maxLength={5000} value={body} onChange={(e) => { setBody(e.target.value); }} className={inputClass} />
+        </Field>
+      </div>
+      <div className="flex items-center gap-4 sm:col-span-3">
+        <button type="submit" disabled={sending || !title.trim() || !newsDate} className={primaryButtonClass}>
+          {sending ? 'Enregistrement…' : 'Enregistrer'}
+        </button>
+        {onCancel && (
+          <button type="button" onClick={onCancel} className={linkButtonClass}>
+            Annuler
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}

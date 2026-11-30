@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
-import { eq, inArray } from 'drizzle-orm';
-import { resources } from '../../db/schema';
+import { asc, desc, eq, inArray } from 'drizzle-orm';
+import { memberNews, resources } from '../../db/schema';
 import { requireSession } from '../auth';
 import type { ActiveSession } from '../auth';
 import { getDb } from '../db';
@@ -23,7 +23,8 @@ memberRoutes.get('/member/resources', async (c) => {
   const rows = await getDb(c.env)
     .select()
     .from(resources)
-    .where(inArray(resources.visibility, ['public', 'members']));
+    .where(inArray(resources.visibility, ['public', 'members']))
+    .orderBy(desc(resources.season), asc(resources.id));
   return c.json(
     rows.map((r) => ({
       id: r.id,
@@ -33,8 +34,18 @@ memberRoutes.get('/member/resources', async (c) => {
       type: r.type,
       visibility: r.visibility,
       is_available: r.isAvailable,
+      external_url: r.externalUrl,
+      file_size: r.fileSize,
+      member_section: r.memberSection,
+      season: r.season,
     })),
   );
+});
+
+/** Actualités internes, de la plus récente à la plus ancienne. */
+memberRoutes.get('/member/news', async (c) => {
+  const rows = await getDb(c.env).select().from(memberNews).orderBy(desc(memberNews.newsDate)).limit(50);
+  return c.json(rows.map((n) => ({ id: n.id, title: n.title, body: n.body, news_date: n.newsDate })));
 });
 
 /** Téléchargement par identifiant : le nom du fichier n'est jamais fourni par le visiteur. */

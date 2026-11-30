@@ -32,6 +32,8 @@ export const SITE_IMAGE_SLOTS = [
   'join-hero',
 ] as const;
 export const SESSION_ROLES = ['admin', 'member'] as const;
+/** Rubriques de l'espace adhérents (les actualités ont leur propre table). */
+export const MEMBER_SECTIONS = ['formations', 'comptes-rendus', 'administratif', 'ruchers', 'archives'] as const;
 
 const timestamps = {
   createdAt: text('created_at')
@@ -73,6 +75,10 @@ export const resources = sqliteTable(
     // Nom aléatoire du PDF dans R2 (clé private/<nom>) ; jamais exposé aux visiteurs
     filePath: text('file_path'),
     externalUrl: text('external_url'),
+    // Rubrique de l'espace adhérents ; sans rubrique, le document y apparaît dans les archives
+    memberSection: text('member_section', { enum: MEMBER_SECTIONS }),
+    // Saison apicole, ex. « 2026-2027 »
+    season: text('season'),
     // Un document n'est proposé au téléchargement que s'il est réellement présent
     isAvailable: integer('is_available', { mode: 'boolean' }).notNull().default(false),
     visibility: text('visibility', { enum: VISIBILITIES }).notNull().default('draft'),
@@ -159,6 +165,20 @@ export const rateLimits = sqliteTable('rate_limits', {
   count: integer('count').notNull().default(0),
 });
 
+/** Actualités internes, visibles uniquement dans l'espace adhérents. */
+export const memberNews = sqliteTable(
+  'member_news',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    title: text('title').notNull(),
+    body: text('body').notNull().default(''),
+    newsDate: text('news_date').notNull(),
+    ...timestamps,
+  },
+  (table) => [index('member_news_date_idx').on(table.newsDate)],
+);
+
+export type NewsRow = typeof memberNews.$inferSelect;
 export type EventRow = typeof events.$inferSelect;
 export type ResourceRow = typeof resources.$inferSelect;
 export type AlbumRow = typeof galleryAlbums.$inferSelect;

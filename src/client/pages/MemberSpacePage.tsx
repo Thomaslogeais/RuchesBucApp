@@ -1,22 +1,32 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { FileText, Download } from 'lucide-react';
+import { Download, ExternalLink, FileText, Link2, PlayCircle } from 'lucide-react';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useMemberSession } from '@/hooks/useMemberSession';
 import { Container } from '@/components/ui/Container';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { listMemberDocuments, memberDocumentUrl, type MemberDocument } from '@/services/memberService';
+import { MEMBER_SECTIONS } from '@/data/member-sections';
+import { formatDateFr } from '@/features/activities/eventUtils';
+import {
+  listMemberDocuments,
+  listMemberNews,
+  memberDocumentUrl,
+  type MemberDocument,
+  type MemberNews,
+} from '@/services/memberService';
 import { ApiClientError } from '@/services/api';
 
-const SECTIONS: { id: string; title: string; description: string; categories: string[] }[] = [
-  { id: 'actualites', title: 'Actualités internes', description: 'Informations réservées aux membres.', categories: [] },
-  { id: 'supports', title: 'Supports de formation', description: 'Supports utilisés lors des cours et séances au rucher.', categories: ['formation', 'documentation'] },
-  { id: 'comptes-rendus', title: 'Comptes rendus', description: 'Assemblées générales et réunions.', categories: ['compte-rendu'] },
-  { id: 'administratif', title: 'Documents administratifs', description: 'Statuts, règlement intérieur et pièces de l\u2019association.', categories: ['administratif', 'reglement'] },
-  { id: 'ressources', title: 'Ressources privées', description: 'Autres documents réservés aux adhérents.', categories: ['guides', 'livres', 'liens', 'videos'] },
-];
+/** Regroupe par saison en gardant l'ordre du serveur (saison la plus récente d'abord). */
+function groupBySeason(documents: MemberDocument[]): [string, MemberDocument[]][] {
+  const groups = new Map<string, MemberDocument[]>();
+  for (const doc of documents) {
+    const key = doc.season ?? '';
+    groups.set(key, [...(groups.get(key) ?? []), doc]);
+  }
+  return [...groups];
+}
 
 /**
  * Espace adhérents : contenus réservés. Le serveur refuse tout accès sans session ;
@@ -27,35 +37,41 @@ export function MemberSpacePage() {
   const navigate = useNavigate();
   const { session, isLoading: sessionLoading, logout } = useMemberSession();
   const [documents, setDocuments] = useState<MemberDocument[]>([]);
-  const [docsLoading, setDocsLoading] = useState(true);
-  const [docsError, setDocsError] = useState<string | null>(null);
+  const [news, setNews] = useState<MemberNews[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const loadDocuments = useCallback(async (signal?: AbortSignal) => {
-    setDocsLoading(true);
-    setDocsError(null);
-    try {
-      setDocuments(await listMemberDocuments(signal));
-    } catch (error) {
-      if (signal?.aborted) return;
-      if (error instanceof ApiClientError && error.status === 401) {
-        // Session expirée : retour à la connexion, sans message d'erreur technique
-        navigate('/adherents', { replace: true });
-        return;
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const [nextDocuments, nextNews] = await Promise.all([listMemberDocuments(signal), listMemberNews(signal)]);
+        setDocuments(nextDocuments);
+        setNews(nextNews);
+      } catch (error) {
+        if (signal?.aborted) return;
+        if (error instanceof ApiClientError && error.status === 401) {
+          // Session expirée : retour à la connexion, sans message d'erreur technique
+          navigate('/adherents', { replace: true });
+          return;
+        }
+        setLoadError('Impossible de charger l’espace adhérents. Réessayez plus tard.');
+      } finally {
+        if (!signal?.aborted) setLoading(false);
       }
-      setDocsError('Impossible de charger les documents. Réessayez plus tard.');
-    } finally {
-      if (!signal?.aborted) setDocsLoading(false);
-    }
-  }, [navigate]);
+    },
+    [navigate],
+  );
 
   useEffect(() => {
     if (!session?.authenticated) return;
     const controller = new AbortController();
-    void loadDocuments(controller.signal);
+    void load(controller.signal);
     return () => {
       controller.abort();
     };
-  }, [session?.authenticated, loadDocuments]);
+  }, [session?.authenticated, load]);
 
   if (sessionLoading) return <LoadingState label="Vérification de votre session…" />;
   // Garde d'expérience uniquement : le serveur reste la seule protection réelle
@@ -66,58 +82,129 @@ export function MemberSpacePage() {
     navigate('/adherents', { replace: true });
   };
 
-
   return (
     <Container className="space-y-14 py-14 sm:py-20">
       <header>
         <p className="eyebrow mb-3">Réservé aux adhérents</p>
         <h1 className="page-title">Votre espace</h1>
-        <button type="button" onClick={() => { void handleLogout(); }} className="mt-4 text-sm text-ink-muted underline hover:text-ink">
+        <button
+          type="button"
+          onClick={() => {
+            void handleLogout();
+          }}
+          className="mt-4 text-sm text-ink-muted underline hover:text-ink"
+        >
           Se déconnecter
         </button>
+        <nav aria-label="Rubriques de l’espace adhérents" className="mt-8 flex flex-wrap gap-2">
+          {[{ id: 'actualites', title: 'Actualités' }, ...MEMBER_SECTIONS].map(({ id, title }) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              className="rounded-pill border border-ink/15 bg-white px-4 py-2 text-sm font-medium text-ink-muted hover:border-honey-400 hover:text-ink"
+            >
+              {title}
+            </a>
+          ))}
+        </nav>
       </header>
 
-      {docsLoading && <LoadingState label="Chargement des documents…" />}
-      {docsError && <ErrorState description={docsError} onRetry={() => { void loadDocuments(); }} />}
+      {loading && <LoadingState label="Chargement de l’espace adhérents…" />}
+      {loadError && (
+        <ErrorState
+          description={loadError}
+          onRetry={() => {
+            void load();
+          }}
+        />
+      )}
 
-      {!docsLoading && !docsError && SECTIONS.map((section) => {
-        const items = documents.filter((doc) => section.categories.includes(doc.category));
-        return (
-          <section key={section.id} aria-labelledby={`${section.id}-heading`} className="border-t border-ink/10 pt-8">
-            <h2 id={`${section.id}-heading`} className="font-display text-2xl text-ink">{section.title}</h2>
-            <p className="mt-1 text-sm text-ink-muted">{section.description}</p>
-            {section.id === 'actualites' ? (
+      {!loading && !loadError && (
+        <>
+          <section id="actualites" aria-labelledby="actualites-heading" className="border-t border-ink/10 pt-8">
+            <h2 id="actualites-heading" className="font-display text-2xl text-ink">
+              Actualités
+            </h2>
+            {news.length === 0 ? (
               <div className="mt-6">
-                <EmptyState title="Aucune actualité interne pour le moment" description="Les informations du bureau apparaîtront ici." />
-              </div>
-            ) : items.length === 0 ? (
-              <div className="mt-6">
-                <EmptyState title="Aucun document dans cette rubrique" />
+                <EmptyState title="Aucune actualité pour le moment" />
               </div>
             ) : (
-              <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-                {items.map((doc) => (
-                  <li key={doc.id} className="flex items-start gap-4 rounded-xl2 border border-ink/10 bg-white p-5">
-                    <FileText size={22} className="mt-0.5 shrink-0 text-honey-600" aria-hidden="true" />
-                    <div className="flex-1">
-                      <p className="font-medium text-ink">{doc.title}</p>
-                      {doc.description && <p className="mt-1 text-sm text-ink-muted">{doc.description}</p>}
-                      {doc.is_available ? (
-                        <a href={memberDocumentUrl(String(doc.id))} className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-honey-600 hover:text-honey-700">
-                          <Download size={14} aria-hidden="true" />
-                          Télécharger
-                        </a>
-                      ) : (
-                        <p className="mt-3 text-xs text-ink-soft">Document en attente de migration</p>
-                      )}
-                    </div>
+              <ul className="mt-6 space-y-4">
+                {news.map((item) => (
+                  <li key={item.id} className="rounded-xl2 border border-ink/10 bg-white p-5">
+                    <p className="text-xs text-ink-soft">{formatDateFr(item.news_date)}</p>
+                    <h3 className="mt-1 font-display text-lg text-ink">{item.title}</h3>
+                    {item.body && <p className="mt-2 whitespace-pre-line text-sm text-ink-muted">{item.body}</p>}
                   </li>
                 ))}
               </ul>
             )}
           </section>
-        );
-      })}
+
+          {MEMBER_SECTIONS.map((section) => {
+            const items = documents.filter((doc) => (doc.member_section ?? 'archives') === section.id);
+            return (
+              <section
+                key={section.id}
+                id={section.id}
+                aria-labelledby={`${section.id}-heading`}
+                className="border-t border-ink/10 pt-8"
+              >
+                <h2 id={`${section.id}-heading`} className="font-display text-2xl text-ink">
+                  {section.title}
+                </h2>
+                <p className="mt-1 text-sm text-ink-muted">{section.description}</p>
+                {items.length === 0 && (
+                  <div className="mt-6">
+                    <EmptyState title="Aucun document dans cette rubrique" />
+                  </div>
+                )}
+                {groupBySeason(items).map(([season, group]) => (
+                  <div key={season} className="mt-6">
+                    {season && <h3 className="mb-3 font-display text-lg text-ink">Saison {season}</h3>}
+                    <ul className="grid gap-4 sm:grid-cols-2">
+                      {group.map((doc) => (
+                        <DocumentCard key={doc.id} doc={doc} />
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </section>
+            );
+          })}
+        </>
+      )}
     </Container>
+  );
+}
+
+function DocumentCard({ doc }: { doc: MemberDocument }) {
+  const Icon = doc.type === 'video' ? PlayCircle : doc.type === 'external-link' ? Link2 : FileText;
+  const actionClass =
+    'mt-3 mr-4 inline-flex items-center gap-1.5 text-sm font-medium text-honey-700 hover:text-honey-800';
+  return (
+    <li className="flex items-start gap-4 rounded-xl2 border border-ink/10 bg-white p-5">
+      <Icon size={22} className="mt-0.5 shrink-0 text-honey-600" aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <p className="font-medium text-ink">{doc.title}</p>
+        {doc.description && <p className="mt-1 whitespace-pre-line text-sm text-ink-muted">{doc.description}</p>}
+        {doc.is_available && (
+          <a href={memberDocumentUrl(String(doc.id))} className={actionClass}>
+            <Download size={14} aria-hidden="true" />
+            Télécharger{doc.file_size ? ` (${doc.file_size})` : ''}
+            <span className="sr-only"> : {doc.title}</span>
+          </a>
+        )}
+        {doc.external_url && (
+          <a href={doc.external_url} target="_blank" rel="noopener noreferrer" className={actionClass}>
+            <ExternalLink size={14} aria-hidden="true" />
+            {doc.type === 'video' ? 'Voir la vidéo' : 'Ouvrir le lien'}
+            <span className="sr-only"> : {doc.title} (nouvel onglet)</span>
+          </a>
+        )}
+        {!doc.is_available && !doc.external_url && <p className="mt-3 text-xs text-ink-soft">Document à venir</p>}
+      </div>
+    </li>
   );
 }
