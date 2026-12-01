@@ -23,15 +23,32 @@ export function getAvailableSeasons(albums: GalleryAlbum[]): string[] {
   return [...seasons].sort((a, b) => b.localeCompare(a));
 }
 
+interface SortableAlbum {
+  id: string;
+  date?: string | null;
+  season?: string | null;
+}
+
 /** Date servant au tri : celle de l'album, sinon la rentrée (septembre) de sa saison, sinon vide. */
-function sortKey(album: GalleryAlbum): string {
+function sortKey(album: SortableAlbum): string {
   if (album.date) return album.date;
   return album.season ? `${album.season.slice(0, 4)}-09` : '';
 }
 
+/** Du plus récent au plus ancien ; à date égale, le dernier créé (plus grand identifiant) d'abord. */
+function compareNewestFirst(a: SortableAlbum, b: SortableAlbum): number {
+  return sortKey(b).localeCompare(sortKey(a)) || b.id.localeCompare(a.id, 'fr', { numeric: true });
+}
+
 /** Tri chronologique décroissant (les plus récents d'abord) ; les albums sans date ni saison en fin */
 export function sortAlbumsNewestFirst(albums: GalleryAlbum[]): GalleryAlbum[] {
-  return [...albums].sort((a, b) => sortKey(b).localeCompare(sortKey(a)));
+  return [...albums].sort((a, b) => compareNewestFirst(a, b));
+}
+
+/** Même ordre que la galerie publique, pour les albums de l'administration. */
+export function sortAdminAlbums<T extends { id: number | string; album_date: string | null; season: string | null }>(albums: T[]): T[] {
+  const sortable = ({ id, album_date, season }: T): SortableAlbum => ({ id: String(id), date: album_date, season });
+  return [...albums].sort((a, b) => compareNewestFirst(sortable(a), sortable(b)));
 }
 
 /** Compte les photos réellement affichables (authorized uniquement) */

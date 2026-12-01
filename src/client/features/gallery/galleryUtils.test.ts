@@ -4,6 +4,7 @@ import {
   filterAlbumsByCategory,
   filterAlbumsBySeason,
   getAvailableSeasons,
+  sortAdminAlbums,
   sortAlbumsNewestFirst,
   countAuthorizedPhotos,
   nextIndex,
@@ -72,6 +73,13 @@ describe('getAvailableSeasons', () => {
   });
 });
 
+describe('sortAdminAlbums', () => {
+  it('suit le même ordre que la galerie publique', () => {
+    const admin = ALBUMS.map((a) => ({ id: a.id, album_date: a.date ?? null, season: a.season ?? null }));
+    expect(sortAdminAlbums(admin).map((a) => a.id)).toEqual(sortAlbumsNewestFirst(ALBUMS).map((a) => a.id));
+  });
+});
+
 describe('sortAlbumsNewestFirst', () => {
   it('trie du plus récent au plus ancien et situe les albums sans date par leur saison', () => {
     expect(sortAlbumsNewestFirst(ALBUMS).map((a) => a.id)).toEqual(['b', 'd', 'a', 'c']);
@@ -92,6 +100,11 @@ describe('sortAlbumsNewestFirst', () => {
       'avril-2021',
       'sans-rien',
     ]);
+  });
+
+  it('à date égale, le dernier créé passe devant', () => {
+    const albums = [album('9', { date: '2021-09-01' }), album('10', { date: '2021-09-01' })];
+    expect(sortAlbumsNewestFirst(albums).map((a) => a.id)).toEqual(['10', '9']);
   });
 
   it('ne modifie pas le tableau d\u2019origine', () => {

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { todayIso } from '@/features/activities/eventUtils';
+import { sortAdminAlbums } from '@/features/gallery/galleryUtils';
 import { mediaUrl } from '@/services/api';
 import {
   createAlbum,
@@ -50,10 +52,17 @@ interface GalleryPanelProps {
 
 export function GalleryPanel({ albums, run }: GalleryPanelProps) {
   const [formKey, setFormKey] = useState(0);
+  // Album créé à l'instant : gardé en haut, quelle que soit sa date, pour y ajouter ses photos
+  const [createdId, setCreatedId] = useState<number | null>(null);
+  const sorted = sortAdminAlbums(albums);
+  const ordered = [...sorted.filter((a) => a.id === createdId), ...sorted.filter((a) => a.id !== createdId)];
 
   const handleCreate = async (values: AlbumValues) => {
     const ok = await run(
-      () => createAlbum({ ...values, album_date: values.album_date ?? undefined }),
+      async () => {
+        const { id } = await createAlbum({ ...values, album_date: values.album_date ?? undefined });
+        setCreatedId(id);
+      },
       `Album « ${values.title} » créé. Il est en haut de la liste : ajoutez-y des photos.`,
     );
     if (ok) setFormKey((key) => key + 1);
@@ -62,11 +71,11 @@ export function GalleryPanel({ albums, run }: GalleryPanelProps) {
   return (
     <div className="space-y-6">
       <Panel title="Créer un album" description="Un album regroupe les photos d’une sortie, d’une récolte, d’une formation…">
-        <AlbumForm key={formKey} submitLabel="Créer l’album" onSubmit={handleCreate} />
+        <AlbumForm key={formKey} initial={{ ...NEW_ALBUM, album_date: todayIso() }} submitLabel="Créer l’album" onSubmit={handleCreate} />
       </Panel>
 
       {albums.length === 0 && <p className="text-sm text-ink-soft">Aucun album pour l’instant.</p>}
-      {albums.map((album, index) => (
+      {ordered.map((album, index) => (
         <AlbumCard key={album.id} album={album} run={run} defaultOpen={index === 0} />
       ))}
     </div>
@@ -126,7 +135,7 @@ function AlbumForm({
           ))}
         </select>
       </Field>
-      <Field label="Date (facultatif)">
+      <Field label="Date" hint="Classe l’album, du plus récent au plus ancien.">
         <input type="date" value={values.album_date ?? ''} onChange={(e) => { change({ album_date: e.target.value || null }); }} className={inputClass} />
       </Field>
       <div className="sm:col-span-2 lg:col-span-4">
