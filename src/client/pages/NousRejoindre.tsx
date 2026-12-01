@@ -1,10 +1,19 @@
 import { MobileSection } from '@/components/ui/MobileSection';
+import { SectionNav } from '@/components/ui/SectionNav';
 import { Link } from 'react-router-dom';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { Container } from '@/components/ui/Container';
 import { MembershipForm } from '@/components/sections/contact/MembershipForm';
 import { MEMBERSHIP_STEPS, MEMBERSHIP_FAQ } from '@/data/membership';
 import { useSiteImage } from '@/hooks/useSiteImage';
+
+const SECTIONS = [
+  { id: 'section-pourquoi', label: 'Pourquoi' },
+  { id: 'section-public', label: 'Pour qui' },
+  { id: 'section-debutants', label: 'Débutants' },
+  { id: 'section-questions', label: 'Questions fréquentes' },
+  { id: 'section-demande', label: 'Adhérer' },
+] as const;
 
 /**
  * Page « Nous rejoindre ». Aucun tarif ni période d'inscription n'est affiché :
@@ -20,6 +29,7 @@ export function NousRejoindre() {
 
   return (
     <>
+      <SectionNav sections={SECTIONS} />
       <section className="bg-cream-100 pt-14 sm:pt-20">
         <Container className="grid items-center gap-12 lg:grid-cols-2">
           <div>
@@ -44,7 +54,7 @@ export function NousRejoindre() {
         </Container>
       </section>
 
-      <MobileSection title="Pourquoi rejoindre l’association ?">
+      <MobileSection id="section-pourquoi" title="Pourquoi rejoindre l’association ?">
         <section aria-labelledby="why-heading" className="bg-white py-16 sm:py-20">
           <Container size="narrow">
             <h2 id="why-heading" className="section-title">
@@ -63,7 +73,7 @@ export function NousRejoindre() {
         </section>
       </MobileSection>
 
-      <MobileSection title="À qui s’adresse l’association ?">
+      <MobileSection id="section-public" title="À qui s’adresse l’association ?">
         <section aria-labelledby="audience-heading" className="bg-cream-200/60 py-16 sm:py-20">
           <Container>
             <h2 id="audience-heading" className="section-title">
@@ -93,7 +103,7 @@ export function NousRejoindre() {
         </section>
       </MobileSection>
 
-      <MobileSection title="Accompagnement des débutants">
+      <MobileSection id="section-debutants" title="Accompagnement des débutants">
         <section aria-labelledby="support-heading" className="bg-cream-100 py-16 sm:py-20">
           <Container className="grid gap-12 lg:grid-cols-2 lg:gap-16">
             <div>
@@ -129,7 +139,7 @@ export function NousRejoindre() {
         </section>
       </MobileSection>
 
-      <MobileSection title="Questions fréquentes">
+      <MobileSection id="section-questions" title="Questions fréquentes">
         <section aria-labelledby="faq-heading" className="bg-white py-16 sm:py-20">
           <Container size="narrow">
             <h2 id="faq-heading" className="section-title">
@@ -155,7 +165,7 @@ export function NousRejoindre() {
         </section>
       </MobileSection>
 
-      <MobileSection title="Faire une demande d’adhésion">
+      <MobileSection id="section-demande" title="Faire une demande d’adhésion">
         <section
           id="demande"
           aria-labelledby="form-heading"

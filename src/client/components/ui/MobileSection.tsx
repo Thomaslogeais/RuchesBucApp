@@ -10,6 +10,8 @@ interface MobileSectionProps {
   level?: 2 | 3;
   /** Déjà placée dans un conteneur qui a ses marges */
   inset?: boolean;
+  /** Cible du sous-menu de la page (SectionNav) */
+  id?: string;
 }
 
 /**
@@ -17,7 +19,7 @@ interface MobileSectionProps {
  * À partir de 640 px, le contenu est toujours affiché et cette ligne disparaît.
  * Un lien vers une ancre (#id) située dans la section l'ouvre.
  */
-export function MobileSection({ title, children, level = 2, inset = false }: MobileSectionProps) {
+export function MobileSection({ title, children, level = 2, inset = false, id }: MobileSectionProps) {
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -48,7 +50,7 @@ export function MobileSection({ title, children, level = 2, inset = false }: Mob
   }, [open, target]);
 
   return (
-    <div className="mobile-section">
+    <div id={id} tabIndex={id ? -1 : undefined} className="mobile-section outline-none">
       <Heading className={cn('py-1 sm:hidden', !inset && 'px-4')}>
         <button
           type="button"
