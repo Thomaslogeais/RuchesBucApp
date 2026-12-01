@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { mediaUrl } from '@/services/api';
 import {
   createAlbum,
@@ -36,6 +36,10 @@ const CATEGORY_LABELS: Record<GalleryCategory, string> = {
   chantier: 'Chantier',
 };
 
+const MAX_DESCRIPTION = 500;
+/** Légende : environ deux lignes sous la photo (même limite côté serveur). */
+const MAX_CAPTION = 100;
+
 const CONSENT_MESSAGE =
   'Publier cette photo sur le site ?\n\nSi des personnes sont reconnaissables, vous devez avoir leur accord écrit.';
 
@@ -45,98 +49,180 @@ interface GalleryPanelProps {
 }
 
 export function GalleryPanel({ albums, run }: GalleryPanelProps) {
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState<GalleryCategory>('rucher');
-  const [albumDate, setAlbumDate] = useState('');
-  const [visibility, setVisibility] = useState<Visibility>('public');
+  const [formKey, setFormKey] = useState(0);
 
-  const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const handleCreate = async (values: AlbumValues) => {
     const ok = await run(
-      () =>
-        createAlbum({
-          title: title.trim(),
-          description: '',
-          category,
-          visibility,
-          ...(albumDate ? { album_date: albumDate } : {}),
-        }),
-      `Album « ${title.trim()} » créé. Ajoutez-y des photos ci-dessous.`,
+      () => createAlbum({ ...values, album_date: values.album_date ?? undefined }),
+      `Album « ${values.title} » créé. Il est en haut de la liste : ajoutez-y des photos.`,
     );
-    if (ok) {
-      setTitle('');
-      setAlbumDate('');
-    }
+    if (ok) setFormKey((key) => key + 1);
   };
 
   return (
     <div className="space-y-6">
       <Panel title="Créer un album" description="Un album regroupe les photos d’une sortie, d’une récolte, d’une formation…">
-        <form onSubmit={(event) => { void handleCreate(event); }} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="sm:col-span-2">
-            <Field label="Titre de l’album">
-              <input required maxLength={200} value={title} onChange={(e) => { setTitle(e.target.value); }} className={inputClass} />
-            </Field>
-          </div>
-          <Field label="Type">
-            <select value={category} onChange={(e) => { setCategory(e.target.value as GalleryCategory); }} className={inputClass}>
-              {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Date (facultatif)">
-            <input type="date" value={albumDate} onChange={(e) => { setAlbumDate(e.target.value); }} className={inputClass} />
-          </Field>
-          <Field label="Qui peut le voir ?">
-            <select value={visibility} onChange={(e) => { setVisibility(e.target.value as Visibility); }} className={inputClass}>
-              {Object.entries(VISIBILITY_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
-          </Field>
-          <div className="flex items-end sm:col-span-2 lg:col-span-3">
-            <button type="submit" disabled={!title.trim()} className={primaryButtonClass}>
-              Créer l’album
-            </button>
-          </div>
-        </form>
+        <AlbumForm key={formKey} submitLabel="Créer l’album" onSubmit={handleCreate} />
       </Panel>
 
       {albums.length === 0 && <p className="text-sm text-ink-soft">Aucun album pour l’instant.</p>}
-      {albums.map((album) => (
-        <AlbumCard key={album.id} album={album} run={run} />
+      {albums.map((album, index) => (
+        <AlbumCard key={album.id} album={album} run={run} defaultOpen={index === 0} />
       ))}
     </div>
   );
 }
 
-function AlbumCard({ album, run }: { album: AdminAlbum; run: RunAction }) {
-  const [files, setFiles] = useState<File[]>([]);
-  const [alt, setAlt] = useState('');
+interface AlbumValues {
+  title: string;
+  description: string;
+  category: GalleryCategory;
+  album_date: string | null;
+  visibility: Visibility;
+}
+
+const NEW_ALBUM: AlbumValues = { title: '', description: '', category: 'rucher', album_date: null, visibility: 'public' };
+
+/** Formulaire d'un album, pour la création comme pour la modification. */
+function AlbumForm({
+  initial = NEW_ALBUM,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: {
+  initial?: AlbumValues;
+  submitLabel: string;
+  onSubmit: (values: AlbumValues) => Promise<void>;
+  onCancel?: () => void;
+}) {
+  const [values, setValues] = useState<AlbumValues>(() => ({
+    title: initial.title,
+    description: initial.description,
+    category: initial.category,
+    album_date: initial.album_date,
+    visibility: initial.visibility,
+  }));
+  const change = (patch: Partial<AlbumValues>) => {
+    setValues((current) => ({ ...current, ...patch }));
+  };
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onSubmit({ ...values, title: values.title.trim(), description: values.description.trim() });
+      }}
+      className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+    >
+      <div className="sm:col-span-2">
+        <Field label="Titre de l’album">
+          <input required maxLength={200} value={values.title} onChange={(e) => { change({ title: e.target.value }); }} className={inputClass} />
+        </Field>
+      </div>
+      <Field label="Type">
+        <select value={values.category} onChange={(e) => { change({ category: e.target.value as GalleryCategory }); }} className={inputClass}>
+          {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Date (facultatif)">
+        <input type="date" value={values.album_date ?? ''} onChange={(e) => { change({ album_date: e.target.value || null }); }} className={inputClass} />
+      </Field>
+      <div className="sm:col-span-2 lg:col-span-4">
+        <Field
+          label="Description de l’album (facultatif)"
+          hint={`Affichée sous le titre, dans la galerie. ${String(values.description.length)} / ${String(MAX_DESCRIPTION)} caractères.`}
+        >
+          <textarea rows={2} maxLength={MAX_DESCRIPTION} value={values.description} onChange={(e) => { change({ description: e.target.value }); }} className={inputClass} />
+        </Field>
+      </div>
+      <Field label="Qui peut le voir ?">
+        <select value={values.visibility} onChange={(e) => { change({ visibility: e.target.value as Visibility }); }} className={inputClass}>
+          {Object.entries(VISIBILITY_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
+      </Field>
+      <div className="flex items-end gap-4 sm:col-span-2 lg:col-span-3">
+        <button type="submit" disabled={!values.title.trim()} className={primaryButtonClass}>
+          {submitLabel}
+        </button>
+        {onCancel && (
+          <button type="button" onClick={onCancel} className={linkButtonClass}>
+            Annuler
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+/** Photo choisie, pas encore envoyée : aperçu et légende propre à cette photo. */
+interface PendingPhoto {
+  file: File;
+  preview: string;
+  caption: string;
+}
+
+function CaptionInput({ value, onChange, disabled }: { value: string; onChange: (value: string) => void; disabled?: boolean }) {
+  return (
+    <Field label="Légende de la photo (facultatif)" hint={`${String(value.length)} / ${String(MAX_CAPTION)} caractères (environ 2 lignes)`}>
+      <textarea
+        rows={2}
+        maxLength={MAX_CAPTION}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => { onChange(e.target.value.replace(/\n/g, ' ')); }}
+        className={inputClass}
+      />
+    </Field>
+  );
+}
+
+function AlbumCard({ album, run, defaultOpen }: { album: AdminAlbum; run: RunAction; defaultOpen: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const [editing, setEditing] = useState(false);
+  const [pending, setPending] = useState<PendingPhoto[]>([]);
   const [progress, setProgress] = useState<string | null>(null);
   const [formKey, setFormKey] = useState(0);
 
+  // Libère les aperçus remplacés ou quand l'album disparaît de l'écran
+  const previews = useRef<string[]>([]);
+  const choose = (files: File[]) => {
+    previews.current.forEach((url) => { URL.revokeObjectURL(url); });
+    const next = files.map((file) => ({ file, preview: URL.createObjectURL(file), caption: '' }));
+    previews.current = next.map((item) => item.preview);
+    setPending(next);
+  };
+  useEffect(
+    () => () => {
+      previews.current.forEach((url) => { URL.revokeObjectURL(url); });
+    },
+    [],
+  );
+
   const handleUpload = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (files.length === 0 || progress) return;
+    if (pending.length === 0 || progress) return;
     let done = 0;
-    for (const file of files) {
-      setProgress(`Envoi ${String(done + 1)} / ${String(files.length)}…`);
-      const description = files.length > 1 ? `${alt.trim()} (${String(done + 1)})` : alt.trim();
-      const ok = await run(() => uploadPhoto(album.id, file, description), '');
+    for (const { file, caption } of pending) {
+      setProgress(`Envoi ${String(done + 1)} / ${String(pending.length)}…`);
+      const ok = await run(() => uploadPhoto(album.id, file, caption.trim()), '');
       if (!ok) break;
       done += 1;
     }
     setProgress(null);
-    if (done === files.length) {
+    if (done === pending.length) {
       await run(
         () => Promise.resolve(),
         `${String(done)} photo(s) ajoutée(s), en attente. Cliquez sur « Publier » pour les afficher sur le site.`,
       );
-      setFiles([]);
-      setAlt('');
+      choose([]);
       setFormKey((key) => key + 1);
+    } else {
+      // Les photos déjà envoyées ne doivent pas repartir une seconde fois
+      setPending((items) => items.slice(done));
     }
   };
 
@@ -159,15 +245,8 @@ function AlbumCard({ album, run }: { album: AdminAlbum; run: RunAction }) {
             <option key={value} value={value}>{label}</option>
           ))}
         </select>
-        <button
-          type="button"
-          className={linkButtonClass}
-          onClick={() => {
-            const next = window.prompt('Nouveau titre de l’album :', album.title)?.trim();
-            if (next && next !== album.title) void run(() => updateAlbum(album.id, { title: next }), 'Album renommé.');
-          }}
-        >
-          Renommer
+        <button type="button" className={linkButtonClass} aria-expanded={editing} onClick={() => { setEditing(!editing); }}>
+          Modifier l’album
         </button>
         <button
           type="button"
@@ -180,27 +259,65 @@ function AlbumCard({ album, run }: { album: AdminAlbum; run: RunAction }) {
         >
           Supprimer l’album
         </button>
+        <button
+          type="button"
+          className={`${linkButtonClass} sm:ml-auto`}
+          aria-expanded={open}
+          onClick={() => { setOpen(!open); }}
+        >
+          {open ? 'Masquer les photos' : 'Afficher les photos'}
+        </button>
       </div>
 
+      {album.description && !editing && <p className="text-sm text-ink-muted">{album.description}</p>}
+      {editing && (
+        <AlbumForm
+          initial={album}
+          submitLabel="Enregistrer"
+          onSubmit={async (values) => {
+            if (await run(() => updateAlbum(album.id, values), 'Album modifié.')) setEditing(false);
+          }}
+          onCancel={() => { setEditing(false); }}
+        />
+      )}
+
+      {open && (
+      <>
       <form
         key={formKey}
         onSubmit={(event) => { void handleUpload(event); }}
-        className="grid gap-4 rounded-xl2 bg-cream-100 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+        className="space-y-4 rounded-xl2 bg-cream-100 p-4"
       >
         <Field label="Ajouter des photos" hint={MAX_UPLOAD_HINT}>
           <input
             required
             type="file"
             multiple
+            disabled={progress !== null}
             accept={IMAGE_ACCEPT}
-            onChange={(e) => { setFiles(Array.from(e.target.files ?? [])); }}
+            onChange={(e) => { choose(Array.from(e.target.files ?? [])); }}
             className="text-sm text-ink-muted file:mr-3 file:rounded-pill file:border-0 file:bg-white file:px-4 file:py-2 file:text-sm file:font-medium file:text-honey-800"
           />
         </Field>
-        <Field label="Que montre la photo ?" hint="Lu par les personnes malvoyantes. Ex. : « Cadre de couvain au rucher ».">
-          <input required minLength={3} maxLength={280} value={alt} onChange={(e) => { setAlt(e.target.value); }} className={inputClass} />
-        </Field>
-        <button type="submit" disabled={files.length === 0 || alt.trim().length < 3 || progress !== null} className={primaryButtonClass}>
+        {pending.length > 0 && (
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {pending.map((item, index) => (
+              <li key={item.preview} className="flex gap-3 rounded-xl2 bg-white p-3">
+                <img src={item.preview} alt={item.file.name} className="h-24 w-24 shrink-0 rounded-lg bg-cream-200 object-cover" />
+                <div className="min-w-0 flex-1">
+                  <CaptionInput
+                    value={item.caption}
+                    disabled={progress !== null}
+                    onChange={(caption) => {
+                      setPending((items) => items.map((other, i) => (i === index ? { ...other, caption } : other)));
+                    }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <button type="submit" disabled={pending.length === 0 || progress !== null} className={primaryButtonClass}>
           {progress ?? 'Envoyer'}
         </button>
       </form>
@@ -212,12 +329,15 @@ function AlbumCard({ album, run }: { album: AdminAlbum; run: RunAction }) {
           ))}
         </ul>
       )}
+      </>
+      )}
     </Panel>
   );
 }
 
 function PhotoCard({ photo, run }: { photo: AdminPhoto; run: RunAction }) {
   const isPublished = photo.status === 'authorized';
+  const [draft, setDraft] = useState<string | null>(null);
   return (
     <li className="overflow-hidden rounded-xl2 border border-ink/10 bg-cream-50">
       {photo.thumbnail_path ? (
@@ -227,9 +347,30 @@ function PhotoCard({ photo, run }: { photo: AdminPhoto; run: RunAction }) {
       )}
       <div className="space-y-2 p-3">
         <div className="flex items-start justify-between gap-2">
-          <p className="text-sm text-ink">{photo.alt}</p>
+          <p className="min-w-0 break-words text-sm text-ink">{photo.caption}</p>
           {isPublished ? <StatusBadge tone="ok">Publiée</StatusBadge> : <StatusBadge tone="wait">En attente</StatusBadge>}
         </div>
+        {draft !== null && (
+          <form
+            className="space-y-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void run(() => updatePhoto(photo.id, { caption: draft.trim() || null }), 'Légende enregistrée.').then((ok) => {
+                if (ok) setDraft(null);
+              });
+            }}
+          >
+            <CaptionInput value={draft} onChange={setDraft} />
+            <div className="flex items-center gap-4">
+              <button type="submit" disabled={draft.length > MAX_CAPTION} className={primaryButtonClass}>
+                Enregistrer
+              </button>
+              <button type="button" onClick={() => { setDraft(null); }} className={linkButtonClass}>
+                Annuler
+              </button>
+            </div>
+          </form>
+        )}
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           <button
             type="button"
@@ -247,12 +388,10 @@ function PhotoCard({ photo, run }: { photo: AdminPhoto; run: RunAction }) {
           <button
             type="button"
             className={linkButtonClass}
-            onClick={() => {
-              const next = window.prompt('Que montre la photo ?', photo.alt)?.trim();
-              if (next && next.length >= 3 && next !== photo.alt) void run(() => updatePhoto(photo.id, { alt: next }), 'Description modifiée.');
-            }}
+            aria-expanded={draft !== null}
+            onClick={() => { setDraft(draft === null ? (photo.caption ?? '') : null); }}
           >
-            Modifier le texte
+            {photo.caption ? 'Modifier la légende' : 'Ajouter une légende'}
           </button>
           <FilePickButton
             label="Remplacer l’image"

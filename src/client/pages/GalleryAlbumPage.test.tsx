@@ -70,6 +70,12 @@ describe('galerie', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('affiche la légende sous la photo seulement quand il y en a une', async () => {
+    open('/galerie/1', { ...SUMMARY, images: [{ ...photo(1), caption: 'Le miel coule' }, photo(2)] });
+    expect(await screen.findByText('Le miel coule')).toBeInTheDocument();
+    expect(screen.queryByText('Photo 2')).not.toBeInTheDocument();
+  });
+
   it('annonce un album sans photo', async () => {
     open('/galerie/1', { ...SUMMARY, images: [] });
     expect(await screen.findByText('Photographies à venir')).toBeInTheDocument();

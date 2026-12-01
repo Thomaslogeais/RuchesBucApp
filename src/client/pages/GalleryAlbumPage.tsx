@@ -103,6 +103,11 @@ export function GalleryAlbumPage() {
                       className="aspect-[4/3] w-full object-cover transition-transform duration-250 group-hover:scale-[1.02]"
                     />
                   </button>
+                  {photo.caption && (
+                    <p className="mt-2 line-clamp-2 break-words text-xs leading-snug text-ink-muted sm:text-sm">
+                      {photo.caption}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>

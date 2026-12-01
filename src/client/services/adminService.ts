@@ -81,12 +81,11 @@ export async function createAlbum(input: AlbumInput): Promise<{ id: number }> {
 
 /** Envoi multipart : le navigateur règle lui-même l'en-tête Content-Type avec la frontière. */
 /** La photo est réduite et nettoyée (métadonnées, GPS) dans le navigateur avant l'envoi. */
-export async function uploadPhoto(albumId: number, file: File, alt: string, caption?: string): Promise<{ id: number; status: string }> {
+export async function uploadPhoto(albumId: number, file: File, caption: string): Promise<{ id: number; status: string }> {
   const { photo, thumbnail } = await prepareGalleryPhoto(file);
   const form = new FormData();
   form.append('file', photo);
   form.append('thumbnail', thumbnail);
-  form.append('alt', alt);
   if (caption) form.append('caption', caption);
 
   return sendMultipart(`/admin/albums/${String(albumId)}/photos`, 'POST', form);
@@ -165,7 +164,7 @@ export async function deletePhoto(id: number): Promise<void> {
 
 export async function updatePhoto(
   id: number,
-  patch: Partial<{ alt: string; caption: string; status: 'authorized' | 'pending' }>,
+  patch: Partial<{ caption: string | null; status: 'authorized' | 'pending' }>,
 ): Promise<void> {
   await apiRequest(`/admin/photos/${String(id)}`, { method: 'PATCH', body: patch, headers: { 'X-CSRF-Token': requireCsrf() } });
 }
@@ -181,7 +180,7 @@ export async function replacePhotoFile(id: number, file: File): Promise<void> {
 
 export async function updateAlbum(
   id: number,
-  patch: Partial<Pick<AdminAlbum, 'title' | 'description' | 'visibility' | 'category'>>,
+  patch: Partial<Pick<AdminAlbum, 'title' | 'description' | 'visibility' | 'category' | 'album_date'>>,
 ): Promise<void> {
   await apiRequest(`/admin/albums/${String(id)}`, { method: 'PATCH', body: patch, headers: { 'X-CSRF-Token': requireCsrf() } });
 }

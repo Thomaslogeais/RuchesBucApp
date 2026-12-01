@@ -85,14 +85,16 @@ async function storeImage(env: Env, folder: PublicFolder, bytes: Uint8Array): Pr
   return publicMediaPath(folder, name);
 }
 
+// Dans l'administration, le dernier élément créé est toujours en haut de sa liste.
+
 // ─── Vue d'ensemble ─────────────────────────────────────────────────────────
 
 adminRoutes.get('/content', async (c) => {
   const db = getDb(c.env);
   const [albums, photos, docs] = await Promise.all([
-    db.select().from(galleryAlbums).orderBy(asc(galleryAlbums.id)),
-    db.select().from(galleryImages).orderBy(asc(galleryImages.position), asc(galleryImages.id)),
-    db.select().from(resources).orderBy(asc(resources.id)),
+    db.select().from(galleryAlbums).orderBy(desc(galleryAlbums.createdAt), desc(galleryAlbums.albumDate), desc(galleryAlbums.id)),
+    db.select().from(galleryImages).orderBy(desc(galleryImages.position), desc(galleryImages.id)),
+    db.select().from(resources).orderBy(desc(resources.id)),
   ]);
   return c.json({
     albums: albums.map((album) => ({
@@ -166,7 +168,7 @@ function checkDates(start: string, end: string | null | undefined) {
 }
 
 adminRoutes.get('/events', async (c) => {
-  const rows = await getDb(c.env).select().from(events).orderBy(desc(events.startDate));
+  const rows = await getDb(c.env).select().from(events).orderBy(desc(events.createdAt), desc(events.startDate), desc(events.id));
   return c.json(rows.map(eventOut));
 });
 
@@ -325,7 +327,7 @@ function newsOut(n: NewsRow) {
 adminRoutes.get('/news', async (c) => {
   const db = getDb(c.env);
   const [rows, photos] = await Promise.all([
-    db.select().from(memberNews).orderBy(desc(memberNews.newsDate)),
+    db.select().from(memberNews).orderBy(desc(memberNews.createdAt), desc(memberNews.newsDate), desc(memberNews.id)),
     db.select().from(memberNewsImages).orderBy(asc(memberNewsImages.id)),
   ]);
   return c.json(
@@ -459,7 +461,9 @@ adminRoutes.delete('/albums/:id', async (c) => {
   return c.body(null, 204);
 });
 
-const photoTextSchema = z.object({ alt: trimmed(300).min(3), caption: optionalText(300) });
+/** Légende facultative, affichée sous la photo (environ deux lignes). */
+const MAX_CAPTION = 100;
+const photoTextSchema = z.object({ alt: trimmed(300).min(3).optional(), caption: optionalText(MAX_CAPTION) });
 
 /**
  * Ajoute une photo à un album. Le navigateur envoie la photo déjà réduite (« file ») et sa
@@ -486,7 +490,8 @@ adminRoutes.post('/albums/:id/photos', async (c) => {
     .values({
       albumId,
       position: (last?.position ?? 0) + 1,
-      alt: text.alt,
+      // Texte lu par les personnes malvoyantes : la légende, sinon le nom de l'album
+      alt: text.alt ?? text.caption ?? `Photo de l’album « ${album.title} »`,
       caption: text.caption,
       srcPath,
       thumbnailPath,
@@ -500,7 +505,7 @@ adminRoutes.post('/albums/:id/photos', async (c) => {
 });
 
 const photoPatchSchema = z
-  .object({ alt: trimmed(300).min(3), caption: optionalText(300), status: z.enum(PHOTO_STATUSES) })
+  .object({ alt: trimmed(300).min(3), caption: optionalText(MAX_CAPTION), status: z.enum(PHOTO_STATUSES) })
   .partial()
   .strict();
 
@@ -510,7 +515,11 @@ adminRoutes.patch('/photos/:id', async (c) => {
   const input = parseOrThrow(photoPatchSchema, await readJson(c.req.raw));
   const [updated] = await getDb(c.env)
     .update(galleryImages)
-    .set({ ...input, updatedAt: nowIso() })
+    .set({
+      ...(input.caption !== undefined && { alt: input.caption ?? 'Photo de la galerie' }),
+      ...input,
+      updatedAt: nowIso(),
+    })
     .where(eq(galleryImages.id, id))
     .returning();
   if (!updated) throw new ApiError(404, 'not_found', 'Photo introuvable.');

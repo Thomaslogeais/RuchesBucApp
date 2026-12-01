@@ -104,7 +104,7 @@
 }
 
 /* Les sections laissent voir le fond, sans gêner la lecture */
-.living-site main section.bg-cream-100 {
+.living-site main :is(section, article).bg-cream-100 {
   background-color: transparent;
 }
 

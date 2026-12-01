@@ -41,7 +41,7 @@ interface EventsPanelProps {
 export function EventsPanel({ events, run }: EventsPanelProps) {
   const [editing, setEditing] = useState<AdminEvent | null>(null);
   const today = todayIso();
-  const upcoming = events.filter((e) => (e.end_date ?? e.start_date) >= today).reverse();
+  const upcoming = events.filter((e) => (e.end_date ?? e.start_date) >= today);
   const past = events.filter((e) => (e.end_date ?? e.start_date) < today);
 
   return (

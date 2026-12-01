@@ -180,6 +180,43 @@ describe('galerie', () => {
     expect((await api(images[0]?.src_path ?? '')).status).toBe(200);
   });
 
+  it('légende facultative : affichée si elle existe, limitée à 100 caractères, modifiable et effaçable', async () => {
+    const admin = await loginAdmin();
+    const albumId = await createAlbum(admin);
+    const add = (caption?: string) =>
+      upload(admin, `/albums/${String(albumId)}/photos`, 'POST', {
+        ...(caption !== undefined && { caption }),
+        file: jpegFile(800, 600),
+        thumbnail: jpegFile(480, 360),
+      });
+    expect((await add('x'.repeat(101))).status).toBe(422);
+    const { id } = await json<{ id: number }>(await add());
+    const read = () => getDb(env).query.galleryImages.findFirst({ where: eq(galleryImages.id, id) });
+    expect(await read()).toMatchObject({ caption: null, alt: 'Photo de l’album « Rucher »' });
+
+    const path = `/photos/${String(id)}`;
+    await send(admin, path, 'PATCH', { caption: 'Le miel coule' });
+    await send(admin, path, 'PATCH', { status: 'authorized' }); // ne touche pas à la légende
+    expect(await read()).toMatchObject({ caption: 'Le miel coule', alt: 'Le miel coule', status: 'authorized' });
+    expect((await send(admin, path, 'PATCH', { caption: 'x'.repeat(101) })).status).toBe(422);
+    await send(admin, path, 'PATCH', { caption: null });
+    expect(await read()).toMatchObject({ caption: null, alt: 'Photo de la galerie' });
+  });
+
+  it('le dernier album créé est en haut, même si sa date est ancienne, et garde sa description', async () => {
+    const admin = await loginAdmin();
+    const create = (title: string, album_date: string) =>
+      send(admin, '/albums', 'POST', { title, album_date, category: 'rucher', description: 'Résumé' });
+    await create('Premier', '2026-01-01');
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await create('Dernier', '2019-01-01');
+    const content = await json<{ albums: { title: string; description: string }[] }>(await send(admin, '/content', 'GET'));
+    expect(content.albums.map((a) => [a.title, a.description])).toEqual([
+      ['Dernier', 'Résumé'],
+      ['Premier', 'Résumé'],
+    ]);
+  });
+
   it('refuse une photo contenant encore des métadonnées EXIF (GPS)', async () => {
     const admin = await loginAdmin();
     const albumId = await createAlbum(admin);
