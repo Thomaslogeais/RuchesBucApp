@@ -45,7 +45,7 @@ it('l’espace adhérents garde le bandeau, le menu et le pied de page du site',
   expect(await screen.findByText('Repas annuel')).toBeInTheDocument();
   expect(screen.getByRole('img', { name: 'Le buffet' })).toHaveAttribute('src', '/api/private/member/news-photos/7');
   const section = (name: string) => within(screen.getByRole('region', { name }));
-  expect(section('Supports de formation').getByText('Saison 2026-2027')).toBeInTheDocument();
+  expect(section('Supports de formation').getAllByText('Saison 2026-2027')).not.toHaveLength(0);
   expect(section('Supports de formation').getByRole('link', { name: /Voir la vidéo/ })).toHaveAttribute('href', 'https://youtu.be/x');
   expect(section('Comptes rendus').getByRole('link', { name: /Télécharger/ })).toHaveAttribute('href', '/api/private/member/documents/3');
   expect(section('Archives et ressources').getByText('Sans rubrique')).toBeInTheDocument();

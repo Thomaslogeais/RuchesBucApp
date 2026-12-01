@@ -137,6 +137,30 @@
 .living-bee {
   @apply absolute left-0;
   animation: living-fly 35s linear infinite;
+  transition: opacity 0.25s;
+}
+
+/* Derrière un texte à lire (useBeesAvoidText) */
+.living-bee-hidden {
+  opacity: 0;
+}
+
+/* ─── Sections repliables sur téléphone (MobileSection) ───────────────── */
+@media not all and (min-width: 640px) {
+  /* La ligne repliable porte déjà le titre */
+  .mobile-panel h2,
+  .mobile-panel .eyebrow {
+    display: none;
+  }
+
+  .mobile-panel > section {
+    padding-top: 1rem;
+    padding-bottom: 1.75rem;
+  }
+
+  .mobile-section:has(> .mobile-panel:empty) {
+    display: none;
+  }
 }
 
 .living-drift {

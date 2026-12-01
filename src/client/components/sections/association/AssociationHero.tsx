@@ -15,8 +15,7 @@ export function AssociationHero() {
         <div className="text-center lg:text-left">
           <p className="eyebrow mb-5">Qui sommes-nous</p>
           <h1 className="page-title">
-            Une passion commune,{' '}
-            <span className="text-highlight">une aventure collective</span>.
+            Une passion commune, <span className="text-highlight">une aventure collective</span>.
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-ink-muted lg:mx-0">
             Les Ruches de Buc réunit des apiculteurs de loisir autour de ruchers collectifs, de la
@@ -33,10 +32,11 @@ export function AssociationHero() {
           <img
             src={image.src}
             alt={image.alt}
-            className="aspect-[4/5] w-full object-cover"
+            className="aspect-[4/3] sm:aspect-[4/5] w-full object-cover"
             style={{
               maskImage: 'radial-gradient(ellipse 72% 78% at 50% 48%, black 60%, transparent 100%)',
-              WebkitMaskImage: 'radial-gradient(ellipse 72% 78% at 50% 48%, black 60%, transparent 100%)',
+              WebkitMaskImage:
+                'radial-gradient(ellipse 72% 78% at 50% 48%, black 60%, transparent 100%)',
             }}
             decoding="async"
           />

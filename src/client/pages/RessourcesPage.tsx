@@ -1,3 +1,4 @@
+import { MobileSection } from '@/components/ui/MobileSection';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { ResourceExplorer } from '@/components/sections/resources/ResourceExplorer';
 import { RecipesSection } from '@/components/sections/resources/RecipesSection';
@@ -18,13 +19,17 @@ export function RessourcesPage() {
             Ressources pour <span className="text-highlight">apprendre</span> et partager
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-muted">
-            Guides, documents de formation, bibliothèque et recettes proposés par l&apos;association.
+            Guides, documents de formation, bibliothèque et recettes proposés par
+            l&apos;association.
           </p>
         </div>
       </section>
-      <ResourceExplorer />
-      <RecipesSection />
+      <MobileSection title="Guides, documents et lectures">
+        <ResourceExplorer />
+      </MobileSection>
+      <MobileSection title="Recettes au miel">
+        <RecipesSection />
+      </MobileSection>
     </>
   );
 }
-

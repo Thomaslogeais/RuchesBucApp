@@ -23,6 +23,9 @@ const CATEGORY_OPTIONS: { value: CategoryFilter; label: string }[] = [
   { value: 'liens', label: 'Liens utiles' },
 ];
 
+/** Cartes montrées d’abord sur téléphone. */
+const MOBILE_LIMIT = 6;
+
 /**
  * Explorateur de ressources : recherche, filtres par catégorie, tri, cartes et états.
  * Les recettes ont leur propre page de détail (voir RecipesSection).
@@ -32,6 +35,8 @@ export function ResourceExplorer() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [sortKey, setSortKey] = useState<SortKey>('title');
+
+  const [showAll, setShowAll] = useState(false);
 
   const visible = useMemo(() => {
     const byCategory = filterResourcesByCategory(resources, category);
@@ -49,7 +54,11 @@ export function ResourceExplorer() {
         <div className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <label className="relative block w-full lg:max-w-md">
             <span className="sr-only">Rechercher une ressource</span>
-            <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft" />
+            <Search
+              size={18}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft"
+            />
             <input
               type="search"
               value={query}
@@ -105,10 +114,7 @@ export function ResourceExplorer() {
           {isLoading && <LoadingState label="Chargement des ressources…" />}
 
           {error && (
-            <ErrorState
-              description="Les ressources n'ont pas pu être chargées."
-              onRetry={reload}
-            />
+            <ErrorState description="Les ressources n'ont pas pu être chargées." onRetry={reload} />
           )}
 
           {!isLoading && !error && visible.length === 0 && (
@@ -131,13 +137,29 @@ export function ResourceExplorer() {
           )}
 
           {!isLoading && !error && visible.length > 0 && (
-            <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {visible.map((resource) => (
-                <li key={resource.id}>
-                  <ResourceCard resource={resource} />
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {visible.map((resource, index) => (
+                  <li
+                    key={resource.id}
+                    className={!showAll && index >= MOBILE_LIMIT ? 'max-sm:hidden' : undefined}
+                  >
+                    <ResourceCard resource={resource} />
+                  </li>
+                ))}
+              </ul>
+              {!showAll && visible.length > MOBILE_LIMIT && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAll(true);
+                  }}
+                  className="mt-6 w-full rounded-pill border border-honey-500 bg-white px-5 py-3 text-sm font-medium text-honey-800 sm:hidden"
+                >
+                  Tout afficher ({visible.length})
+                </button>
+              )}
+            </>
           )}
         </div>
       </Container>

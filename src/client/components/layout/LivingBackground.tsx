@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react';
+import { useRef, type CSSProperties } from 'react';
+import { useBeesAvoidText } from '@/hooks/useBeesAvoidText';
 import { Bee } from '@/components/ui/Bee';
 import { ApiaryLandscape } from './ApiaryLandscape';
 import { cn } from '@/utils/cn';
@@ -17,7 +18,15 @@ interface FlyingBee {
 const BEES: readonly FlyingBee[] = [
   { top: '17%', size: 46, duration: 31, delay: -9, rest: '46vw' },
   { top: '70%', size: 38, duration: 38, delay: -24, rest: '8vw', reverse: true },
-  { top: '42%', size: 30, duration: 44, delay: -33, rest: '92vw', reverse: true, desktopOnly: true },
+  {
+    top: '42%',
+    size: 30,
+    duration: 44,
+    delay: -33,
+    rest: '92vw',
+    reverse: true,
+    desktopOnly: true,
+  },
   { top: '84%', size: 52, duration: 29, delay: -4, rest: '70vw', desktopOnly: true },
   { top: '57%', size: 34, duration: 35, delay: -14, rest: '95vw', desktopOnly: true },
 ];
@@ -39,8 +48,11 @@ function beeStyle(bee: FlyingBee): CSSProperties & Record<'--rest', string> {
  * Animé en CSS seulement (voir index.css).
  */
 export function LivingBackground() {
+  const ref = useRef<HTMLDivElement>(null);
+  useBeesAvoidText(ref);
+
   return (
-    <div className="living-background" aria-hidden="true">
+    <div ref={ref} className="living-background" aria-hidden="true">
       <ApiaryLandscape />
       {BEES.map((bee) => (
         <div

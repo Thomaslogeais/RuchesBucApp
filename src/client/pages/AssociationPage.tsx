@@ -1,3 +1,4 @@
+import { MobileSection } from '@/components/ui/MobileSection';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { AssociationHero } from '@/components/sections/association/AssociationHero';
 import { HistorySection } from '@/components/sections/association/HistorySection';
@@ -18,12 +19,24 @@ export function AssociationPage() {
   return (
     <>
       <AssociationHero />
-      <HistorySection />
-      <MissionsSection />
-      <OperatingSection />
-      <TimelineSection />
-      <BoardSection />
-      <PartnersSection />
+      <MobileSection title="Notre histoire">
+        <HistorySection />
+      </MobileSection>
+      <MobileSection title="Nos missions">
+        <MissionsSection />
+      </MobileSection>
+      <MobileSection title="Notre fonctionnement">
+        <OperatingSection />
+      </MobileSection>
+      <MobileSection title="Quelques dates">
+        <TimelineSection />
+      </MobileSection>
+      <MobileSection title="Le bureau">
+        <BoardSection />
+      </MobileSection>
+      <MobileSection title="Nos partenaires">
+        <PartnersSection />
+      </MobileSection>
       <JoinCtaSection />
     </>
   );

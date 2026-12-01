@@ -11,10 +11,10 @@ export function Footer() {
 
   return (
     <footer className="bg-forest-700 text-cream-100">
-      <Container className="py-14">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+      <Container className="pb-16 pt-6 sm:py-14">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-10 lg:grid-cols-4">
           {/* Identité */}
-          <div className="lg:col-span-1">
+          <div className="col-span-2 sm:col-span-1">
             <Logo variant="dark" className="mb-3" />
             <p className="text-sm leading-relaxed text-cream-100/90">
               {ASSOCIATION_INFO.legalForm} dédiée à l&apos;apiculture de loisir à Buc (Yvelines).
@@ -48,17 +48,17 @@ export function Footer() {
             <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-white">Contact</h3>
             <ul className="space-y-2.5 text-sm text-cream-100/90">
               <li className="flex items-center gap-2">
-                <MapPin size={14} className="shrink-0 text-honey-500" aria-hidden="true" />
+                <MapPin size={14} className="hidden shrink-0 sm:block text-honey-500" aria-hidden="true" />
                 <span>
                   {ASSOCIATION_INFO.address.city} {ASSOCIATION_INFO.address.postalCode},{' '}
                   {ASSOCIATION_INFO.address.department}
                 </span>
               </li>
               <li className="flex items-center gap-2">
-                <Mail size={14} className="shrink-0 text-honey-500" aria-hidden="true" />
+                <Mail size={14} className="hidden shrink-0 sm:block text-honey-500" aria-hidden="true" />
                 <a
                   href={`mailto:${ASSOCIATION_INFO.email}`}
-                  className="transition-colors hover:text-honey-200"
+                  className="min-w-0 break-words transition-colors hover:text-honey-200"
                 >
                   {ASSOCIATION_INFO.email}
                 </a>

@@ -45,7 +45,7 @@ export function MainLayout() {
         onClick={toggle}
         aria-label={label}
         title={label}
-        className="fixed bottom-4 left-4 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-ink/10 bg-white/90 text-ink-muted shadow-soft hover:text-ink motion-reduce:hidden print:hidden"
+        className="absolute bottom-2 left-4 z-30 sm:fixed sm:bottom-4 flex h-10 w-10 items-center justify-center rounded-full border border-ink/10 bg-white/90 text-ink-muted shadow-soft hover:text-ink motion-reduce:hidden print:hidden"
       >
         <Icon size={16} aria-hidden="true" />
       </button>

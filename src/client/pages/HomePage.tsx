@@ -1,3 +1,4 @@
+import { MobileSection } from '@/components/ui/MobileSection';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { HeroSection } from '@/components/sections/home/HeroSection';
 import { ValuesSection } from '@/components/sections/home/ValuesSection';
@@ -12,20 +13,31 @@ export function HomePage() {
   usePageMeta({
     title: 'Les Ruches de Buc',
     description:
-      "Association apicole Loi 1901 à Buc (78530, Yvelines). Apiculture de loisir, formation et entraide entre passionnés.",
+      'Association apicole Loi 1901 à Buc (78530, Yvelines). Apiculture de loisir, formation et entraide entre passionnés.',
   });
 
   return (
     <>
       <HeroSection />
-      <ValuesSection />
-      <RucherLifeSection />
-      <UpcomingEventsSection />
-      <AboutSection />
-      <NewsSection />
-      <GalleryPreviewSection />
+      <MobileSection title="Nos valeurs">
+        <ValuesSection />
+      </MobileSection>
+      <MobileSection title="La vie de notre rucher">
+        <RucherLifeSection />
+      </MobileSection>
+      <MobileSection title="Nos prochains rendez-vous">
+        <UpcomingEventsSection />
+      </MobileSection>
+      <MobileSection title="Notre association">
+        <AboutSection />
+      </MobileSection>
+      <MobileSection title="Actualités">
+        <NewsSection />
+      </MobileSection>
+      <MobileSection title="Un aperçu de la galerie">
+        <GalleryPreviewSection />
+      </MobileSection>
       <JoinCtaSection />
     </>
   );
 }
-

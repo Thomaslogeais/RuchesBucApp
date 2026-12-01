@@ -1,3 +1,4 @@
+import { MobileSection } from '@/components/ui/MobileSection';
 import { Mail, MapPin, Clock } from 'lucide-react';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { ASSOCIATION_INFO } from '@/data/association';
@@ -29,47 +30,54 @@ export function ContactPage() {
       </section>
 
       <section className="bg-cream-100 py-14 sm:py-20">
-        <Container className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
-          <aside aria-labelledby="coords-heading" className="space-y-8">
-            <h2 id="coords-heading" className="font-display text-2xl text-ink">
-              Nos coordonnées
-            </h2>
-            <ul className="space-y-6 text-sm text-ink-muted">
-              <li className="flex items-start gap-3">
-                <Mail size={18} className="mt-0.5 shrink-0 text-honey-600" aria-hidden="true" />
-                <div>
-                  <p className="font-medium text-ink">Adresse e-mail</p>
-                  <a href={`mailto:${ASSOCIATION_INFO.email}`} className="underline hover:text-ink">
-                    {ASSOCIATION_INFO.email}
-                  </a>
-                </div>
-              </li>
-              <li className="flex items-start gap-3">
-                <MapPin size={18} className="mt-0.5 shrink-0 text-honey-600" aria-hidden="true" />
-                <div>
-                  <p className="font-medium text-ink">Localisation</p>
-                  <p>
-                    {ASSOCIATION_INFO.address.city} ({ASSOCIATION_INFO.address.postalCode}), {ASSOCIATION_INFO.address.department}
-                  </p>
-                  <p className="mt-1 text-xs text-ink-soft">
-                    Les emplacements précis des ruchers ne sont pas publiés.
-                  </p>
-                </div>
-              </li>
-              <li className="flex items-start gap-3">
-                <Clock size={18} className="mt-0.5 shrink-0 text-honey-600" aria-hidden="true" />
-                <div>
-                  <p className="font-medium text-ink">Horaires</p>
-                  <p>Non précisés sur le site officiel de l&apos;association.</p>
-                </div>
-              </li>
-            </ul>
-          </aside>
+        <Container className="grid gap-1 sm:gap-12 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+          <MobileSection inset title="Nos coordonnées">
+            <aside aria-labelledby="coords-heading" className="space-y-8">
+              <h2 id="coords-heading" className="font-display text-2xl text-ink">
+                Nos coordonnées
+              </h2>
+              <ul className="space-y-6 text-sm text-ink-muted">
+                <li className="flex items-start gap-3">
+                  <Mail size={18} className="mt-0.5 shrink-0 text-honey-600" aria-hidden="true" />
+                  <div>
+                    <p className="font-medium text-ink">Adresse e-mail</p>
+                    <a
+                      href={`mailto:${ASSOCIATION_INFO.email}`}
+                      className="underline hover:text-ink"
+                    >
+                      {ASSOCIATION_INFO.email}
+                    </a>
+                  </div>
+                </li>
+                <li className="flex items-start gap-3">
+                  <MapPin size={18} className="mt-0.5 shrink-0 text-honey-600" aria-hidden="true" />
+                  <div>
+                    <p className="font-medium text-ink">Localisation</p>
+                    <p>
+                      {ASSOCIATION_INFO.address.city} ({ASSOCIATION_INFO.address.postalCode}),{' '}
+                      {ASSOCIATION_INFO.address.department}
+                    </p>
+                    <p className="mt-1 text-xs text-ink-soft">
+                      Les emplacements précis des ruchers ne sont pas publiés.
+                    </p>
+                  </div>
+                </li>
+                <li className="flex items-start gap-3">
+                  <Clock size={18} className="mt-0.5 shrink-0 text-honey-600" aria-hidden="true" />
+                  <div>
+                    <p className="font-medium text-ink">Horaires</p>
+                    <p>Non précisés sur le site officiel de l&apos;association.</p>
+                  </div>
+                </li>
+              </ul>
+            </aside>
+          </MobileSection>
 
-          <ContactForm />
+          <MobileSection inset title="Envoyer un message">
+            <ContactForm />
+          </MobileSection>
         </Container>
       </section>
     </>
   );
 }
-

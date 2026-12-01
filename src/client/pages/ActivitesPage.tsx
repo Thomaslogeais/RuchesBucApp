@@ -1,3 +1,4 @@
+import { MobileSection } from '@/components/ui/MobileSection';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { ActivitiesHero } from '@/components/sections/activities/ActivitiesHero';
 import { ActivitiesList } from '@/components/sections/activities/ActivitiesList';
@@ -14,10 +15,15 @@ export function ActivitesPage() {
   return (
     <>
       <ActivitiesHero />
-      <ActivitiesList />
-      <EventsSection />
-      <ApiaryCalendarSection />
+      <MobileSection title="Nos activités">
+        <ActivitiesList />
+      </MobileSection>
+      <MobileSection title="Prochains rendez-vous">
+        <EventsSection />
+      </MobileSection>
+      <MobileSection title="Le calendrier apicole">
+        <ApiaryCalendarSection />
+      </MobileSection>
     </>
   );
 }
-

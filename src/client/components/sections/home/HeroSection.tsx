@@ -25,8 +25,8 @@ export function HeroSection() {
             Cultivons ensemble l&apos;avenir des <span className="text-highlight">abeilles</span>.
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-ink-muted lg:mx-0">
-            Découvrez une association de passionnés qui fait vivre une apiculture locale, accessible et
-            solidaire à Buc.
+            Découvrez une association de passionnés qui fait vivre une apiculture locale, accessible
+            et solidaire à Buc.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
             <JoinButton />
@@ -41,12 +41,11 @@ export function HeroSection() {
         </div>
 
         {/* Photographie — se fond dans le fond crème via un dégradé en bord d'image */}
-        <div className="relative mx-auto aspect-[4/5] w-full max-w-md lg:max-w-none">
+        <div className="relative mx-auto aspect-[4/3] sm:aspect-[4/5] w-full max-w-md lg:max-w-none">
           <div
             className="absolute inset-0 overflow-hidden rounded-[2rem]"
             style={{
-              maskImage:
-                'radial-gradient(ellipse 72% 78% at 50% 48%, black 60%, transparent 100%)',
+              maskImage: 'radial-gradient(ellipse 72% 78% at 50% 48%, black 60%, transparent 100%)',
               WebkitMaskImage:
                 'radial-gradient(ellipse 72% 78% at 50% 48%, black 60%, transparent 100%)',
             }}

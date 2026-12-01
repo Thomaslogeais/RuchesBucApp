@@ -1,3 +1,4 @@
+import { MobileSection } from '@/components/ui/MobileSection';
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Download, ExternalLink, FileText, Link2, PlayCircle } from 'lucide-react';
@@ -48,7 +49,10 @@ export function MemberSpacePage() {
       setLoading(true);
       setLoadError(null);
       try {
-        const [nextDocuments, nextNews] = await Promise.all([listMemberDocuments(signal), listMemberNews(signal)]);
+        const [nextDocuments, nextNews] = await Promise.all([
+          listMemberDocuments(signal),
+          listMemberNews(signal),
+        ]);
         setDocuments(nextDocuments);
         setNews(nextNews);
       } catch (error) {
@@ -85,7 +89,7 @@ export function MemberSpacePage() {
   };
 
   return (
-    <Container className="space-y-14 py-14 sm:py-20">
+    <Container className="space-y-8 py-14 sm:space-y-14 sm:py-20">
       <header>
         <p className="eyebrow mb-3">Réservé aux adhérents</p>
         <h1 className="page-title">Votre espace</h1>
@@ -98,7 +102,10 @@ export function MemberSpacePage() {
         >
           Se déconnecter
         </button>
-        <nav aria-label="Rubriques de l’espace adhérents" className="mt-8 flex flex-wrap gap-2">
+        <nav
+          aria-label="Rubriques de l’espace adhérents"
+          className="mt-8 hidden flex-wrap gap-2 sm:flex"
+        >
           {[{ id: 'actualites', title: 'Actualités' }, ...MEMBER_SECTIONS].map(({ id, title }) => (
             <a
               key={id}
@@ -122,76 +129,105 @@ export function MemberSpacePage() {
       )}
 
       {!loading && !loadError && (
-        <>
-          <section id="actualites" aria-labelledby="actualites-heading" className="border-t border-ink/10 pt-8">
-            <h2 id="actualites-heading" className="font-display text-2xl text-ink">
-              Actualités
-            </h2>
-            {news.length === 0 ? (
-              <div className="mt-6">
-                <EmptyState title="Aucune actualité pour le moment" />
-              </div>
-            ) : (
-              <ul className="mt-6 space-y-4">
-                {news.map((item) => (
-                  <li key={item.id} className="rounded-xl2 border border-ink/10 bg-white p-5">
-                    <p className="text-xs text-ink-soft">{formatDateFr(item.news_date)}</p>
-                    <h3 className="mt-1 font-display text-lg text-ink">{item.title}</h3>
-                    {item.body && <p className="mt-2 whitespace-pre-line text-sm text-ink-muted">{item.body}</p>}
-                    {item.photos.length > 0 && (
-                      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                        {item.photos.map((photo) => (
-                          <a key={photo.id} href={memberNewsPhotoUrl(photo.id)} target="_blank" rel="noopener noreferrer">
-                            <img
-                              src={memberNewsPhotoUrl(photo.id)}
-                              alt={photo.alt}
-                              width={photo.width}
-                              height={photo.height}
-                              loading="lazy"
-                              className="aspect-[4/3] w-full rounded-xl2 bg-cream-200 object-cover"
-                            />
-                          </a>
-                        ))}
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+        <div className="sm:space-y-14">
+          <MobileSection inset title="Actualités">
+            <section
+              id="actualites"
+              aria-labelledby="actualites-heading"
+              className="border-t border-ink/10 pt-8"
+            >
+              <h2 id="actualites-heading" className="font-display text-2xl text-ink">
+                Actualités
+              </h2>
+              {news.length === 0 ? (
+                <div className="mt-6">
+                  <EmptyState title="Aucune actualité pour le moment" />
+                </div>
+              ) : (
+                <ul className="mt-6 space-y-4">
+                  {news.map((item) => (
+                    <li key={item.id} className="rounded-xl2 border border-ink/10 bg-white p-5">
+                      <p className="text-xs text-ink-soft">{formatDateFr(item.news_date)}</p>
+                      <h3 className="mt-1 font-display text-lg text-ink">{item.title}</h3>
+                      {item.body && (
+                        <p className="mt-2 whitespace-pre-line text-sm text-ink-muted">
+                          {item.body}
+                        </p>
+                      )}
+                      {item.photos.length > 0 && (
+                        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                          {item.photos.map((photo) => (
+                            <a
+                              key={photo.id}
+                              href={memberNewsPhotoUrl(photo.id)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <img
+                                src={memberNewsPhotoUrl(photo.id)}
+                                alt={photo.alt}
+                                width={photo.width}
+                                height={photo.height}
+                                loading="lazy"
+                                className="aspect-[4/3] w-full rounded-xl2 bg-cream-200 object-cover"
+                              />
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </MobileSection>
 
           {MEMBER_SECTIONS.map((section) => {
-            const items = documents.filter((doc) => (doc.member_section ?? 'archives') === section.id);
+            const items = documents.filter(
+              (doc) => (doc.member_section ?? 'archives') === section.id,
+            );
             return (
-              <section
-                key={section.id}
-                id={section.id}
-                aria-labelledby={`${section.id}-heading`}
-                className="border-t border-ink/10 pt-8"
-              >
-                <h2 id={`${section.id}-heading`} className="font-display text-2xl text-ink">
-                  {section.title}
-                </h2>
-                <p className="mt-1 text-sm text-ink-muted">{section.description}</p>
-                {items.length === 0 && (
-                  <div className="mt-6">
-                    <EmptyState title="Aucun document dans cette rubrique" />
-                  </div>
-                )}
-                {groupBySeason(items).map(([season, group]) => (
-                  <div key={season} className="mt-6">
-                    {season && <h3 className="mb-3 font-display text-lg text-ink">Saison {season}</h3>}
-                    <ul className="grid gap-4 sm:grid-cols-2">
-                      {group.map((doc) => (
-                        <DocumentCard key={doc.id} doc={doc} />
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </section>
+              <MobileSection inset key={section.id} title={section.title}>
+                <section
+                  id={section.id}
+                  aria-labelledby={`${section.id}-heading`}
+                  className="border-t border-ink/10 pt-8"
+                >
+                  <h2 id={`${section.id}-heading`} className="font-display text-2xl text-ink">
+                    {section.title}
+                  </h2>
+                  <p className="mt-1 text-sm text-ink-muted">{section.description}</p>
+                  {items.length === 0 && (
+                    <div className="mt-6">
+                      <EmptyState title="Aucun document dans cette rubrique" />
+                    </div>
+                  )}
+                  {groupBySeason(items).map(([season, group]) => (
+                    <MobileSection
+                      inset
+                      level={3}
+                      key={season}
+                      title={season ? `Saison ${season}` : 'Autres documents'}
+                    >
+                      <div className="mt-2 sm:mt-6">
+                        {season && (
+                          <h3 className="mb-3 hidden font-display text-lg text-ink sm:block">
+                            Saison {season}
+                          </h3>
+                        )}
+                        <ul className="grid gap-4 sm:grid-cols-2">
+                          {group.map((doc) => (
+                            <DocumentCard key={doc.id} doc={doc} />
+                          ))}
+                        </ul>
+                      </div>
+                    </MobileSection>
+                  ))}
+                </section>
+              </MobileSection>
             );
           })}
-        </>
+        </div>
       )}
     </Container>
   );
@@ -215,7 +251,9 @@ function DocumentCard({ doc }: { doc: MemberDocument }) {
       )}
       <div className="min-w-0 flex-1">
         <p className="font-medium text-ink">{doc.title}</p>
-        {doc.description && <p className="mt-1 whitespace-pre-line text-sm text-ink-muted">{doc.description}</p>}
+        {doc.description && (
+          <p className="mt-1 whitespace-pre-line text-sm text-ink-muted">{doc.description}</p>
+        )}
         {doc.is_available && (
           <a href={memberDocumentUrl(String(doc.id))} className={actionClass}>
             <Download size={14} aria-hidden="true" />
@@ -224,13 +262,20 @@ function DocumentCard({ doc }: { doc: MemberDocument }) {
           </a>
         )}
         {doc.external_url && (
-          <a href={doc.external_url} target="_blank" rel="noopener noreferrer" className={actionClass}>
+          <a
+            href={doc.external_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={actionClass}
+          >
             <ExternalLink size={14} aria-hidden="true" />
             {doc.type === 'video' ? 'Voir la vidéo' : 'Ouvrir le lien'}
             <span className="sr-only"> : {doc.title} (nouvel onglet)</span>
           </a>
         )}
-        {!doc.is_available && !doc.external_url && <p className="mt-3 text-xs text-ink-soft">Document à venir</p>}
+        {!doc.is_available && !doc.external_url && (
+          <p className="mt-3 text-xs text-ink-soft">Document à venir</p>
+        )}
       </div>
     </li>
   );
