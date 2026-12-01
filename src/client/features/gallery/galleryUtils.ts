@@ -23,14 +23,15 @@ export function getAvailableSeasons(albums: GalleryAlbum[]): string[] {
   return [...seasons].sort((a, b) => b.localeCompare(a));
 }
 
-/** Tri chronologique décroissant (les plus récents d'abord) ; les albums sans date en fin */
+/** Date servant au tri : celle de l'album, sinon la rentrée (septembre) de sa saison, sinon vide. */
+function sortKey(album: GalleryAlbum): string {
+  if (album.date) return album.date;
+  return album.season ? `${album.season.slice(0, 4)}-09` : '';
+}
+
+/** Tri chronologique décroissant (les plus récents d'abord) ; les albums sans date ni saison en fin */
 export function sortAlbumsNewestFirst(albums: GalleryAlbum[]): GalleryAlbum[] {
-  return [...albums].sort((a, b) => {
-    if (!a.date && !b.date) return 0;
-    if (!a.date) return 1;
-    if (!b.date) return -1;
-    return b.date.localeCompare(a.date);
-  });
+  return [...albums].sort((a, b) => sortKey(b).localeCompare(sortKey(a)));
 }
 
 /** Compte les photos réellement affichables (authorized uniquement) */

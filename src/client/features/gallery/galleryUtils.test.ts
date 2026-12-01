@@ -73,8 +73,25 @@ describe('getAvailableSeasons', () => {
 });
 
 describe('sortAlbumsNewestFirst', () => {
-  it('trie du plus récent au plus ancien et place les albums sans date en fin', () => {
-    expect(sortAlbumsNewestFirst(ALBUMS).map((a) => a.id)).toEqual(['b', 'a', 'c', 'd']);
+  it('trie du plus récent au plus ancien et situe les albums sans date par leur saison', () => {
+    expect(sortAlbumsNewestFirst(ALBUMS).map((a) => a.id)).toEqual(['b', 'd', 'a', 'c']);
+  });
+
+  it('place un album sans date à la rentrée de sa saison, et ceux sans saison en dernier', () => {
+    const albums = [
+      album('sans-rien'),
+      album('avril-2021', { date: '2021-04-04', season: '2020-2021' }),
+      album('saison-2021', { season: '2021-2022' }),
+      album('octobre-2022', { date: '2022-10-01', season: '2022-2023' }),
+      album('saison-2024', { season: '2024-2025' }),
+    ];
+    expect(sortAlbumsNewestFirst(albums).map((a) => a.id)).toEqual([
+      'saison-2024',
+      'octobre-2022',
+      'saison-2021',
+      'avril-2021',
+      'sans-rien',
+    ]);
   });
 
   it('ne modifie pas le tableau d\u2019origine', () => {
