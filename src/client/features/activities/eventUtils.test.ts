@@ -5,6 +5,8 @@ import {
   sortChronologically,
   groupByMonth,
   formatDateFr,
+  formatEventWhen,
+  formatTimeFr,
   formatMonthFr,
   shiftMonth,
   splitPastAndUpcoming,
@@ -96,5 +98,20 @@ describe('splitPastAndUpcoming', () => {
     const { upcoming, past } = splitPastAndUpcoming(multiDay, '2026-09-05');
     expect(upcoming.map((e) => e.id)).toEqual(['m']);
     expect(past).toEqual([]);
+  });
+});
+
+describe('formatEventWhen', () => {
+  it('ajoute les heures à la date', () => {
+    expect(formatTimeFr('09:00')).toBe('9 h');
+    expect(formatTimeFr('14:30')).toBe('14 h 30');
+    expect(formatEventWhen({ startDate: '2027-06-12' })).toBe('12 juin 2027');
+    expect(formatEventWhen({ startDate: '2027-06-12', startTime: '14:30' })).toBe('12 juin 2027, à 14 h 30');
+    expect(formatEventWhen({ startDate: '2027-06-12', startTime: '14:30', endTime: '18:00' })).toBe(
+      '12 juin 2027, de 14 h 30 à 18 h',
+    );
+    expect(
+      formatEventWhen({ startDate: '2027-06-12', endDate: '2027-06-13', startTime: '14:00', endTime: '12:00' }),
+    ).toBe('12 juin 2027 à 14 h → 13 juin 2027 à 12 h');
   });
 });

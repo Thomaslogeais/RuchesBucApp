@@ -286,6 +286,9 @@ export interface AdminEvent {
   /** Jour au format AAAA-MM-JJ */
   start_date: string;
   end_date: string | null;
+  /** Heure HH:MM, facultative */
+  start_time: string | null;
+  end_time: string | null;
   location: string | null;
   category: EventCategory;
   visibility: Visibility;

@@ -18,7 +18,7 @@ publicRoutes.get('/events', async (c) => {
     .select()
     .from(events)
     .where(eq(events.visibility, 'public'))
-    .orderBy(asc(events.startDate));
+    .orderBy(asc(events.startDate), asc(events.startTime));
   return c.json(
     rows.map((e) => ({
       id: e.id,
@@ -26,6 +26,8 @@ publicRoutes.get('/events', async (c) => {
       description: e.description,
       start_date: e.startDate,
       end_date: e.endDate,
+      start_time: e.startTime,
+      end_time: e.endTime,
       location: e.location,
       category: e.category,
       image_path: e.imagePath,

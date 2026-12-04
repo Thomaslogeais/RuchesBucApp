@@ -8,7 +8,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { useAssociationEvents } from '@/hooks/useAssociationEvents';
 import {
   filterByCategory,
-  formatDateFr,
+  formatEventWhen,
   sortChronologically,
   splitPastAndUpcoming,
   todayIso,
@@ -122,7 +122,7 @@ export function EventsSection() {
             <ul className="mt-6 space-y-3">
               {filteredPast.map((event) => (
                 <li key={event.id} className="flex flex-wrap items-center gap-3 text-sm text-ink-muted">
-                  <span className="font-medium text-ink">{formatDateFr(event.startDate)}</span>
+                  <span className="font-medium text-ink">{formatEventWhen(event)}</span>
                   <span>— {event.title}</span>
                   {event.location && <span className="text-ink-soft">({event.location})</span>}
                 </li>

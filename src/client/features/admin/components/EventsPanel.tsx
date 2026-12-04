@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { CATEGORY_LABELS } from '@/components/sections/activities/categoryLabels';
-import { formatDateFr, todayIso } from '@/features/activities/eventUtils';
+import { formatEventWhen, todayIso } from '@/features/activities/eventUtils';
 import {
   createEvent,
   deleteEvent,
@@ -27,17 +27,34 @@ const EMPTY: AdminEventInput = {
   description: '',
   start_date: '',
   end_date: null,
+  start_time: null,
+  end_time: null,
   location: null,
   category: 'formation',
   visibility: 'public',
 };
+
+/** Seuls les champs modifiables sont renvoyés : le serveur refuse tout champ en trop, comme l'identifiant. */
+function toInput(event: AdminEvent): AdminEventInput {
+  return {
+    title: event.title,
+    description: event.description,
+    start_date: event.start_date,
+    end_date: event.end_date,
+    start_time: event.start_time,
+    end_time: event.end_time,
+    location: event.location,
+    category: event.category,
+    visibility: event.visibility,
+  };
+}
 
 interface EventsPanelProps {
   events: AdminEvent[];
   run: RunAction;
 }
 
-/** Planning des activités : création, modification et suppression d'événements. */
+/** Planning des activités, de la plus tardive à la plus ancienne : création, modification et suppression. */
 export function EventsPanel({ events, run }: EventsPanelProps) {
   const [editing, setEditing] = useState<AdminEvent | null>(null);
   const today = todayIso();
@@ -52,7 +69,7 @@ export function EventsPanel({ events, run }: EventsPanelProps) {
       >
         <EventForm
           key={editing?.id ?? 'new'}
-          initial={editing ?? EMPTY}
+          initial={editing ? toInput(editing) : EMPTY}
           submitLabel={editing ? 'Enregistrer les modifications' : 'Ajouter l’activité'}
           onCancel={editing ? () => { setEditing(null); } : undefined}
           onSubmit={async (values) => {
@@ -89,10 +106,19 @@ function EventForm({
   };
 
   const endBeforeStart = Boolean(values.end_date && values.start_date && values.end_date < values.start_date);
+  const sameDay = !values.end_date || values.end_date === values.start_date;
+  const timeProblem = !values.end_time
+    ? ''
+    : !values.start_time
+      ? 'Indiquez l’heure de début avant l’heure de fin.'
+      : sameDay && values.end_time <= values.start_time
+        ? 'L’heure de fin doit être après l’heure de début.'
+        : '';
+  const invalid = endBeforeStart || Boolean(timeProblem);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (sending || endBeforeStart) return;
+    if (sending || invalid) return;
     setSending(true);
     const ok = await onSubmit({
       ...values,
@@ -100,6 +126,8 @@ function EventForm({
       description: values.description.trim(),
       location: values.location?.trim() ? values.location.trim() : null,
       end_date: values.end_date || null,
+      start_time: values.start_time || null,
+      end_time: values.end_time || null,
     });
     setSending(false);
     if (ok && !onCancel) setValues(EMPTY);
@@ -129,6 +157,9 @@ function EventForm({
       <Field label="Date">
         <input required type="date" value={values.start_date} onChange={(e) => { set('start_date', e.target.value); }} className={inputClass} />
       </Field>
+      <Field label="Heure de début (facultatif)">
+        <input type="time" value={values.start_time ?? ''} onChange={(e) => { set('start_time', e.target.value || null); }} className={inputClass} />
+      </Field>
       <Field label="Date de fin (facultatif)" hint="Pour une activité sur plusieurs jours.">
         <input
           type="date"
@@ -139,7 +170,16 @@ function EventForm({
           aria-invalid={endBeforeStart}
         />
       </Field>
-      <div className="sm:col-span-2">
+      <Field label="Heure de fin (facultatif)">
+        <input
+          type="time"
+          value={values.end_time ?? ''}
+          onChange={(e) => { set('end_time', e.target.value || null); }}
+          className={inputClass}
+          aria-invalid={Boolean(timeProblem)}
+        />
+      </Field>
+      <div className="sm:col-span-2 lg:col-span-4">
         <Field label="Lieu (facultatif)">
           <input maxLength={200} value={values.location ?? ''} onChange={(e) => { set('location', e.target.value); }} className={inputClass} />
         </Field>
@@ -154,8 +194,13 @@ function EventForm({
           La date de fin doit être après la date de début.
         </p>
       )}
+      {timeProblem && (
+        <p role="alert" className="text-sm text-red-700 sm:col-span-2 lg:col-span-4">
+          {timeProblem}
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-4">
-        <button type="submit" disabled={sending || !values.title.trim() || !values.start_date || endBeforeStart} className={primaryButtonClass}>
+        <button type="submit" disabled={sending || !values.title.trim() || !values.start_date || invalid} className={primaryButtonClass}>
           {sending ? 'Enregistrement…' : submitLabel}
         </button>
         {onCancel && (
@@ -190,8 +235,12 @@ function EventList({
               <div className="min-w-[12rem] flex-1">
                 <p className="font-medium text-ink">{event.title}</p>
                 <p className="mt-0.5 text-sm text-ink-muted">
-                  {formatDateFr(event.start_date)}
-                  {event.end_date && event.end_date !== event.start_date ? ` → ${formatDateFr(event.end_date)}` : ''}
+                  {formatEventWhen({
+                    startDate: event.start_date,
+                    endDate: event.end_date ?? undefined,
+                    startTime: event.start_time ?? undefined,
+                    endTime: event.end_time ?? undefined,
+                  })}
                   {event.location ? ` · ${event.location}` : ''}
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-2">

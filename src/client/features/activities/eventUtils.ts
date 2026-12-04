@@ -13,7 +13,10 @@ export function filterByCategory(
 
 /** Tri chronologique croissant sur la date de début (ISO 8601, comparaison lexicographique sûre) */
 export function sortChronologically(events: AssociationEvent[]): AssociationEvent[] {
-  return [...events].sort((a, b) => a.startDate.localeCompare(b.startDate));
+  return [...events].sort(
+    (a, b) =>
+      a.startDate.localeCompare(b.startDate) || (a.startTime ?? '').localeCompare(b.startTime ?? ''),
+  );
 }
 
 /** Retourne la clé "YYYY-MM" d'une date ISO */
@@ -46,6 +49,29 @@ export function formatDateFr(isoDate: string): string {
     year: 'numeric',
     timeZone: 'UTC',
   });
+}
+
+/** Heure française : "14 h 30", ou "14 h" pile (heure HH:MM) */
+export function formatTimeFr(time: string): string {
+  const [hours = '0', minutes = '00'] = time.split(':');
+  const hour = `${String(Number(hours))} h`;
+  return minutes === '00' ? hour : `${hour} ${minutes}`;
+}
+
+/** Quand a lieu une activité : "5 septembre 2026, de 14 h à 17 h", sur plusieurs jours avec "→" */
+export function formatEventWhen(
+  event: Pick<AssociationEvent, 'startDate' | 'endDate' | 'startTime' | 'endTime'>,
+): string {
+  const { startDate, endDate, startTime, endTime } = event;
+  if (endDate && endDate.slice(0, 10) !== startDate.slice(0, 10)) {
+    const start = formatDateFr(startDate) + (startTime ? ` à ${formatTimeFr(startTime)}` : '');
+    const end = formatDateFr(endDate) + (endTime ? ` à ${formatTimeFr(endTime)}` : '');
+    return `${start} → ${end}`;
+  }
+  if (startTime && endTime) {
+    return `${formatDateFr(startDate)}, de ${formatTimeFr(startTime)} à ${formatTimeFr(endTime)}`;
+  }
+  return formatDateFr(startDate) + (startTime ? `, à ${formatTimeFr(startTime)}` : '');
 }
 
 /** Format français du mois : "septembre 2026" */

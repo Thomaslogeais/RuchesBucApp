@@ -17,6 +17,7 @@ export const EVENT_CATEGORIES = [
   'fete',
   'repas',
   'reunion',
+  'vente',
   'autre',
 ] as const;
 export const RESOURCE_CATEGORIES = ['guides', 'documentation', 'livres', 'videos', 'liens'] as const;
@@ -63,6 +64,9 @@ export const events = sqliteTable(
     description: text('description').notNull().default(''),
     startDate: text('start_date').notNull(),
     endDate: text('end_date'),
+    // Heures facultatives au format HH:MM (heure de Paris)
+    startTime: text('start_time'),
+    endTime: text('end_time'),
     location: text('location'),
     category: text('category', { enum: EVENT_CATEGORIES }).notNull(),
     imagePath: text('image_path'),

@@ -52,10 +52,14 @@ interface GalleryPanelProps {
 
 export function GalleryPanel({ albums, run }: GalleryPanelProps) {
   const [formKey, setFormKey] = useState(0);
-  // Album créé à l'instant : gardé en haut, quelle que soit sa date, pour y ajouter ses photos
+  // Album créé à l'instant : ouvert à sa place chronologique, pour y ajouter ses photos
   const [createdId, setCreatedId] = useState<number | null>(null);
-  const sorted = sortAdminAlbums(albums);
-  const ordered = [...sorted.filter((a) => a.id === createdId), ...sorted.filter((a) => a.id !== createdId)];
+  const ordered = sortAdminAlbums(albums);
+
+  useEffect(() => {
+    if (createdId === null) return;
+    document.getElementById(`album-${String(createdId)}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [createdId, albums]);
 
   const handleCreate = async (values: AlbumValues) => {
     const ok = await run(
@@ -63,7 +67,7 @@ export function GalleryPanel({ albums, run }: GalleryPanelProps) {
         const { id } = await createAlbum({ ...values, album_date: values.album_date ?? undefined });
         setCreatedId(id);
       },
-      `Album « ${values.title} » créé. Il est en haut de la liste : ajoutez-y des photos.`,
+      `Album « ${values.title} » créé. Il est ouvert ci-dessous, à sa date : ajoutez-y des photos.`,
     );
     if (ok) setFormKey((key) => key + 1);
   };
@@ -76,7 +80,7 @@ export function GalleryPanel({ albums, run }: GalleryPanelProps) {
 
       {albums.length === 0 && <p className="text-sm text-ink-soft">Aucun album pour l’instant.</p>}
       {ordered.map((album, index) => (
-        <AlbumCard key={album.id} album={album} run={run} defaultOpen={index === 0} />
+        <AlbumCard key={album.id} album={album} run={run} defaultOpen={createdId === null ? index === 0 : album.id === createdId} />
       ))}
     </div>
   );
@@ -238,6 +242,7 @@ function AlbumCard({ album, run, defaultOpen }: { album: AdminAlbum; run: RunAct
   const published = album.photos.filter((p) => p.status === 'authorized').length;
 
   return (
+    <div id={`album-${String(album.id)}`}>
     <Panel title={album.title}>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <StatusBadge tone="muted">{CATEGORY_LABELS[album.category]}</StatusBadge>
@@ -341,6 +346,7 @@ function AlbumCard({ album, run, defaultOpen }: { album: AdminAlbum; run: RunAct
       </>
       )}
     </Panel>
+    </div>
   );
 }
 

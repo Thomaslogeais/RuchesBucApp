@@ -50,6 +50,8 @@ adminRoutes.use('*', async (c, next) => {
 const nowIso = () => new Date().toISOString();
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const day = z.string().regex(DAY).refine((value) => !Number.isNaN(Date.parse(value)), 'date invalide');
+/** Heure au format HH:MM, de 00:00 à 23:59 */
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const trimmed = (maxLength: number) => z.string().trim().max(maxLength);
 const optionalText = (maxLength: number) =>
   z
@@ -140,6 +142,8 @@ function eventOut(e: EventRow) {
     description: e.description,
     start_date: e.startDate,
     end_date: e.endDate,
+    start_time: e.startTime,
+    end_time: e.endTime,
     location: e.location,
     category: e.category,
     visibility: e.visibility,
@@ -151,6 +155,8 @@ const eventFields = {
   description: trimmed(5000),
   start_date: day,
   end_date: day.nullish(),
+  start_time: time.nullish(),
+  end_time: time.nullish(),
   location: optionalText(200),
   category: z.enum(EVENT_CATEGORIES),
   visibility: z.enum(VISIBILITIES),
@@ -161,27 +167,46 @@ const eventCreateSchema = z
   .strict();
 const eventPatchSchema = z.object(eventFields).partial().strict();
 
-function checkDates(start: string, end: string | null | undefined) {
-  if (end && end < start) {
+interface EventWhen {
+  startDate: string;
+  endDate: string | null;
+  startTime: string | null;
+  endTime: string | null;
+}
+
+function checkDates({ startDate, endDate, startTime, endTime }: EventWhen) {
+  if (endDate && endDate < startDate) {
     throw new ApiError(422, 'validation_error', 'La date de fin doit être après la date de début.');
+  }
+  if (endTime && !startTime) {
+    throw new ApiError(422, 'validation_error', 'Indiquez l’heure de début avant l’heure de fin.');
+  }
+  const sameDay = !endDate || endDate === startDate;
+  if (sameDay && startTime && endTime && endTime <= startTime) {
+    throw new ApiError(422, 'validation_error', 'L’heure de fin doit être après l’heure de début.');
   }
 }
 
 adminRoutes.get('/events', async (c) => {
-  const rows = await getDb(c.env).select().from(events).orderBy(desc(events.createdAt), desc(events.startDate), desc(events.id));
+  const rows = await getDb(c.env).select().from(events).orderBy(desc(events.startDate), desc(events.startTime), desc(events.id));
   return c.json(rows.map(eventOut));
 });
 
 adminRoutes.post('/events', async (c) => {
   const input = parseOrThrow(eventCreateSchema, await readJson(c.req.raw));
-  checkDates(input.start_date, input.end_date);
+  const when: EventWhen = {
+    startDate: input.start_date,
+    endDate: input.end_date ?? null,
+    startTime: input.start_time ?? null,
+    endTime: input.end_time ?? null,
+  };
+  checkDates(when);
   const [created] = await getDb(c.env)
     .insert(events)
     .values({
       title: input.title,
       description: input.description,
-      startDate: input.start_date,
-      endDate: input.end_date ?? null,
+      ...when,
       location: input.location,
       category: input.category,
       visibility: input.visibility,
@@ -197,9 +222,13 @@ adminRoutes.patch('/events/:id', async (c) => {
   const db = getDb(c.env);
   const current = await db.query.events.findFirst({ where: eq(events.id, id) });
   if (!current) throw new ApiError(404, 'not_found', 'Événement introuvable.');
-  const startDate = input.start_date ?? current.startDate;
-  const endDate = input.end_date === undefined ? current.endDate : input.end_date;
-  checkDates(startDate, endDate);
+  const when: EventWhen = {
+    startDate: input.start_date ?? current.startDate,
+    endDate: input.end_date === undefined ? current.endDate : input.end_date,
+    startTime: input.start_time === undefined ? current.startTime : input.start_time,
+    endTime: input.end_time === undefined ? current.endTime : input.end_time,
+  };
+  checkDates(when);
   const [updated] = await db
     .update(events)
     .set({
@@ -208,8 +237,7 @@ adminRoutes.patch('/events/:id', async (c) => {
       ...(input.location !== undefined && { location: input.location }),
       ...(input.category !== undefined && { category: input.category }),
       ...(input.visibility !== undefined && { visibility: input.visibility }),
-      startDate,
-      endDate: endDate ?? null,
+      ...when,
       updatedAt: nowIso(),
     })
     .where(eq(events.id, id))
@@ -327,7 +355,7 @@ function newsOut(n: NewsRow) {
 adminRoutes.get('/news', async (c) => {
   const db = getDb(c.env);
   const [rows, photos] = await Promise.all([
-    db.select().from(memberNews).orderBy(desc(memberNews.createdAt), desc(memberNews.newsDate), desc(memberNews.id)),
+    db.select().from(memberNews).orderBy(desc(memberNews.newsDate), desc(memberNews.createdAt), desc(memberNews.id)),
     db.select().from(memberNewsImages).orderBy(asc(memberNewsImages.id)),
   ]);
   return c.json(

@@ -1,7 +1,7 @@
 import { Calendar, MapPin } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { formatDateFr } from '@/features/activities/eventUtils';
+import { formatEventWhen } from '@/features/activities/eventUtils';
 import { CATEGORY_LABELS } from './categoryLabels';
 import type { AssociationEvent } from '@/types/events';
 
@@ -16,7 +16,7 @@ export function EventCard({ event }: EventCardProps) {
       <div className="flex items-center gap-3 sm:w-56 sm:shrink-0">
         <Calendar size={20} className="shrink-0 text-honey-500" aria-hidden="true" />
         <time dateTime={event.startDate} className="text-sm font-medium text-ink">
-          {formatDateFr(event.startDate)}
+          {formatEventWhen(event)}
         </time>
       </div>
       <div className="flex-1">

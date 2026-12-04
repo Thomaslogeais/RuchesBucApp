@@ -8,7 +8,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { CATEGORY_LABELS } from '@/components/sections/activities/categoryLabels';
-import { formatDateFr, splitPastAndUpcoming, todayIso } from '@/features/activities/eventUtils';
+import { formatEventWhen, splitPastAndUpcoming, todayIso } from '@/features/activities/eventUtils';
 import { useAssociationEvents } from '@/hooks/useAssociationEvents';
 
 const MAX_EVENTS = 3;
@@ -58,7 +58,7 @@ export function UpcomingEventsSection() {
                   <Card hoverable className="flex flex-col gap-4 sm:flex-row sm:items-center">
                     <div className="flex items-center gap-4 sm:w-48 sm:shrink-0">
                       <Calendar size={20} className="shrink-0 text-honey-500" aria-hidden="true" />
-                      <span className="text-sm font-medium text-ink">{formatDateFr(event.startDate)}</span>
+                      <span className="text-sm font-medium text-ink">{formatEventWhen(event)}</span>
                     </div>
 
                     <div className="flex-1">

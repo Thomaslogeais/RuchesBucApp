@@ -108,6 +108,53 @@ describe('activités', () => {
     await send(admin, '/events', 'POST', { title: 'Brouillon', start_date: '2027-01-01', category: 'autre', visibility: 'draft' });
     expect(await json<unknown[]>(await api('/api/events'))).toEqual([]);
   });
+
+  it('enregistre les heures, le type extraction / vente et trie par date, la plus tardive en haut', async () => {
+    const admin = await loginAdmin();
+    await send(admin, '/events', 'POST', { title: 'Tardive', start_date: '2027-10-01', category: 'formation' });
+    const created = await send(admin, '/events', 'POST', {
+      title: 'Vente',
+      start_date: '2027-06-12',
+      start_time: '14:30',
+      end_time: '18:00',
+      category: 'vente',
+    });
+    expect(created.status).toBe(201);
+    await send(admin, '/events', 'POST', { title: 'Matin', start_date: '2027-06-12', start_time: '09:00', category: 'autre' });
+
+    const listed = await json<{ id: number; title: string }[]>(await send(admin, '/events', 'GET'));
+    expect(listed.map((e) => e.title)).toEqual(['Tardive', 'Vente', 'Matin']);
+    expect(await json<object[]>(await api('/api/events'))).toContainEqual(
+      expect.objectContaining({ title: 'Vente', start_time: '14:30', end_time: '18:00', category: 'vente' }),
+    );
+
+    // Comme le formulaire « Modifier » : tous les champs renvoyés, sans rien changer
+    const vente = (await json<{ id: number }>(created)).id;
+    const same = await send(admin, `/events/${String(vente)}`, 'PATCH', {
+      title: 'Vente',
+      description: '',
+      start_date: '2027-06-12',
+      end_date: null,
+      start_time: '14:30',
+      end_time: '18:00',
+      location: null,
+      category: 'vente',
+      visibility: 'public',
+    });
+    expect(same.status).toBe(200);
+  });
+
+  it('refuse une heure de fin avant le début ou sans heure de début', async () => {
+    const admin = await loginAdmin();
+    const base = { title: 'X', start_date: '2027-09-04', category: 'autre' };
+    expect((await send(admin, '/events', 'POST', { ...base, start_time: '14:00', end_time: '10:00' })).status).toBe(422);
+    expect((await send(admin, '/events', 'POST', { ...base, end_time: '10:00' })).status).toBe(422);
+    expect((await send(admin, '/events', 'POST', { ...base, start_time: '25:00' })).status).toBe(422);
+    // Sur deux jours, l'heure de fin peut être plus tôt que celle du début
+    expect(
+      (await send(admin, '/events', 'POST', { ...base, end_date: '2027-09-05', start_time: '14:00', end_time: '10:00' })).status,
+    ).toBe(201);
+  });
 });
 
 describe('documents', () => {
