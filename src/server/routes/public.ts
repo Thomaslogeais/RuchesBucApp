@@ -28,6 +28,7 @@ publicRoutes.get('/events', async (c) => {
       end_date: e.endDate,
       start_time: e.startTime,
       end_time: e.endTime,
+      day_times: e.dayTimes ?? [],
       location: e.location,
       category: e.category,
       image_path: e.imagePath,

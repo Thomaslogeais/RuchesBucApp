@@ -7,6 +7,12 @@ import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
  * horodatages complets en ISO 8601 UTC.
  */
 
+/** Heures d'un jour d'une activité sur plusieurs jours (HH:MM, facultatives) */
+export interface DayTime {
+  start_time: string | null;
+  end_time: string | null;
+}
+
 export const VISIBILITIES = ['public', 'members', 'draft'] as const;
 export const EVENT_CATEGORIES = [
   'formation',
@@ -17,6 +23,7 @@ export const EVENT_CATEGORIES = [
   'fete',
   'repas',
   'reunion',
+  'extraction',
   'vente',
   'autre',
 ] as const;
@@ -64,9 +71,11 @@ export const events = sqliteTable(
     description: text('description').notNull().default(''),
     startDate: text('start_date').notNull(),
     endDate: text('end_date'),
-    // Heures facultatives au format HH:MM (heure de Paris)
+    // Heures facultatives au format HH:MM (heure de Paris), pour le premier jour
     startTime: text('start_time'),
     endTime: text('end_time'),
+    // Activité sur plusieurs jours : heures des jours suivants (2e jour, 3e jour…), en JSON
+    dayTimes: text('day_times', { mode: 'json' }).$type<DayTime[]>(),
     location: text('location'),
     category: text('category', { enum: EVENT_CATEGORIES }).notNull(),
     imagePath: text('image_path'),

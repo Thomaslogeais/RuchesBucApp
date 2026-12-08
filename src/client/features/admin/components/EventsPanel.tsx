@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { CATEGORY_LABELS } from '@/components/sections/activities/categoryLabels';
-import { formatEventWhen, todayIso } from '@/features/activities/eventUtils';
+import { addDays, countDays, formatEventWhen, todayIso } from '@/features/activities/eventUtils';
 import {
   createEvent,
   deleteEvent,
@@ -29,10 +29,28 @@ const EMPTY: AdminEventInput = {
   end_date: null,
   start_time: null,
   end_time: null,
+  day_times: [],
   location: null,
   category: 'formation',
   visibility: 'public',
 };
+
+/** Même limite que le serveur */
+const MAX_EVENT_DAYS = 31;
+
+type DayTimeInput = AdminEventInput['day_times'][number];
+const NO_TIME: DayTimeInput = { start_time: null, end_time: null };
+
+/** "samedi 12 décembre" (date AAAA-MM-JJ) */
+function formatWeekdayFr(isoDate: string): string {
+  const label = new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
 
 /** Seuls les champs modifiables sont renvoyés : le serveur refuse tout champ en trop, comme l'identifiant. */
 function toInput(event: AdminEvent): AdminEventInput {
@@ -43,6 +61,7 @@ function toInput(event: AdminEvent): AdminEventInput {
     end_date: event.end_date,
     start_time: event.start_time,
     end_time: event.end_time,
+    day_times: event.day_times,
     location: event.location,
     category: event.category,
     visibility: event.visibility,
@@ -54,11 +73,15 @@ interface EventsPanelProps {
   run: RunAction;
 }
 
-/** Planning des activités, de la plus tardive à la plus ancienne : création, modification et suppression. */
+/**
+ * Planning des activités : création, modification et suppression.
+ * « À venir » commence par la prochaine activité ; « Passées » par la plus récente.
+ */
 export function EventsPanel({ events, run }: EventsPanelProps) {
   const [editing, setEditing] = useState<AdminEvent | null>(null);
   const today = todayIso();
-  const upcoming = events.filter((e) => (e.end_date ?? e.start_date) >= today);
+  // Le serveur renvoie de la plus tardive à la plus ancienne
+  const upcoming = events.filter((e) => (e.end_date ?? e.start_date) >= today).reverse();
   const past = events.filter((e) => (e.end_date ?? e.start_date) < today);
 
   return (
@@ -106,15 +129,41 @@ function EventForm({
   };
 
   const endBeforeStart = Boolean(values.end_date && values.start_date && values.end_date < values.start_date);
-  const sameDay = !values.end_date || values.end_date === values.start_date;
-  const timeProblem = !values.end_time
-    ? ''
-    : !values.start_time
+  const count = values.start_date && !endBeforeStart ? countDays(values.start_date, values.end_date) : 1;
+  const tooLong = count > MAX_EVENT_DAYS;
+  // Jour 1 : start_time / end_time ; jours suivants : day_times
+  const days: DayTimeInput[] = [
+    { start_time: values.start_time, end_time: values.end_time },
+    ...Array.from({ length: tooLong ? 0 : count - 1 }, (_, i) => values.day_times[i] ?? NO_TIME),
+  ];
+  const dayProblem = (d: DayTimeInput) =>
+    d.end_time && !d.start_time
       ? 'Indiquez l’heure de début avant l’heure de fin.'
-      : sameDay && values.end_time <= values.start_time
+      : d.start_time && d.end_time && d.end_time <= d.start_time
         ? 'L’heure de fin doit être après l’heure de début.'
         : '';
-  const invalid = endBeforeStart || Boolean(timeProblem);
+  const timeProblem =
+    days.map(dayProblem).find(Boolean) ??
+    (days.length > 1 && days.some((d) => d.start_time) && days.some((d) => !d.start_time)
+      ? 'Indiquez l’heure de début de chaque jour.'
+      : '');
+  const invalid = endBeforeStart || tooLong || Boolean(timeProblem);
+
+  const setDay = (index: number, key: keyof DayTimeInput, value: string) => {
+    const time = value || null;
+    if (index === 0) {
+      set(key, time);
+      return;
+    }
+    setValues((current) => {
+      const next = Array.from({ length: Math.max(current.day_times.length, index) }, (_, i) => current.day_times[i] ?? NO_TIME);
+      next[index - 1] = { ...(next[index - 1] ?? NO_TIME), [key]: time };
+      return { ...current, day_times: next };
+    });
+  };
+  const copyFirstDay = () => {
+    set('day_times', days.slice(1).map(() => ({ start_time: values.start_time, end_time: values.end_time })));
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -128,6 +177,7 @@ function EventForm({
       end_date: values.end_date || null,
       start_time: values.start_time || null,
       end_time: values.end_time || null,
+      day_times: days.slice(1),
     });
     setSending(false);
     if (ok && !onCancel) setValues(EMPTY);
@@ -154,11 +204,8 @@ function EventForm({
           ))}
         </select>
       </Field>
-      <Field label="Date">
+      <Field label="Date de début">
         <input required type="date" value={values.start_date} onChange={(e) => { set('start_date', e.target.value); }} className={inputClass} />
-      </Field>
-      <Field label="Heure de début (facultatif)">
-        <input type="time" value={values.start_time ?? ''} onChange={(e) => { set('start_time', e.target.value || null); }} className={inputClass} />
       </Field>
       <Field label="Date de fin (facultatif)" hint="Pour une activité sur plusieurs jours.">
         <input
@@ -167,18 +214,67 @@ function EventForm({
           value={values.end_date ?? ''}
           onChange={(e) => { set('end_date', e.target.value || null); }}
           className={inputClass}
-          aria-invalid={endBeforeStart}
+          aria-invalid={endBeforeStart || tooLong}
         />
       </Field>
-      <Field label="Heure de fin (facultatif)">
-        <input
-          type="time"
-          value={values.end_time ?? ''}
-          onChange={(e) => { set('end_time', e.target.value || null); }}
-          className={inputClass}
-          aria-invalid={Boolean(timeProblem)}
-        />
-      </Field>
+      {days.length === 1 ? (
+        <>
+          <Field label="Heure de début (facultatif)">
+            <input type="time" value={values.start_time ?? ''} onChange={(e) => { setDay(0, 'start_time', e.target.value); }} className={inputClass} />
+          </Field>
+          <Field label="Heure de fin (facultatif)">
+            <input
+              type="time"
+              value={values.end_time ?? ''}
+              onChange={(e) => { setDay(0, 'end_time', e.target.value); }}
+              className={inputClass}
+              aria-invalid={Boolean(timeProblem)}
+            />
+          </Field>
+        </>
+      ) : (
+        <fieldset className="space-y-3 rounded-xl2 border border-ink/10 p-4 sm:col-span-2 lg:col-span-4">
+          <legend className="px-1 text-sm font-medium text-ink">Horaires de chaque jour (facultatif)</legend>
+          <p className="text-xs text-ink-soft">
+            Si vous indiquez des horaires, donnez au moins l’heure de début de chaque jour. L’heure de fin reste facultative.
+          </p>
+          {days.map((d, i) => {
+            const dayLabel = formatWeekdayFr(addDays(values.start_date, i));
+            return (
+              <div key={dayLabel} className="grid items-end gap-3 sm:grid-cols-[minmax(10rem,1fr)_1fr_1fr]">
+                <p className="pb-2 text-sm font-medium text-ink">{dayLabel}</p>
+                <label className="flex flex-col gap-1 text-sm text-ink-muted">
+                  Heure de début
+                  <input
+                    type="time"
+                    value={d.start_time ?? ''}
+                    onChange={(e) => { setDay(i, 'start_time', e.target.value); }}
+                    className={inputClass}
+                    aria-label={`Heure de début, ${dayLabel}`}
+                    aria-invalid={Boolean(dayProblem(d)) || (Boolean(timeProblem) && !d.start_time)}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-sm text-ink-muted">
+                  Heure de fin
+                  <input
+                    type="time"
+                    value={d.end_time ?? ''}
+                    onChange={(e) => { setDay(i, 'end_time', e.target.value); }}
+                    className={inputClass}
+                    aria-label={`Heure de fin, ${dayLabel}`}
+                    aria-invalid={Boolean(dayProblem(d))}
+                  />
+                </label>
+              </div>
+            );
+          })}
+          {values.start_time && (
+            <button type="button" onClick={copyFirstDay} className={linkButtonClass}>
+              Mettre les horaires du premier jour sur tous les jours
+            </button>
+          )}
+        </fieldset>
+      )}
       <div className="sm:col-span-2 lg:col-span-4">
         <Field label="Lieu (facultatif)">
           <input maxLength={200} value={values.location ?? ''} onChange={(e) => { set('location', e.target.value); }} className={inputClass} />
@@ -192,6 +288,11 @@ function EventForm({
       {endBeforeStart && (
         <p role="alert" className="text-sm text-red-700 sm:col-span-2 lg:col-span-4">
           La date de fin doit être après la date de début.
+        </p>
+      )}
+      {tooLong && (
+        <p role="alert" className="text-sm text-red-700 sm:col-span-2 lg:col-span-4">
+          Une activité ne peut pas durer plus de {MAX_EVENT_DAYS} jours.
         </p>
       )}
       {timeProblem && (
@@ -240,6 +341,10 @@ function EventList({
                     endDate: event.end_date ?? undefined,
                     startTime: event.start_time ?? undefined,
                     endTime: event.end_time ?? undefined,
+                    dayTimes: event.day_times.map((d) => ({
+                      startTime: d.start_time ?? undefined,
+                      endTime: d.end_time ?? undefined,
+                    })),
                   })}
                   {event.location ? ` · ${event.location}` : ''}
                 </p>

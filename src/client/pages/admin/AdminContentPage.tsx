@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { CalendarDays, ExternalLink, Newspaper, FileText, Images, LayoutTemplate, LogOut } from 'lucide-react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { CalendarDays, Newspaper, FileText, Images, LayoutTemplate, LogOut } from 'lucide-react';
+import { Header } from '@/components/layout/Header';
 import {
   getAdminContent,
   getAdminEvents,
@@ -106,29 +107,19 @@ export function AdminContentPage() {
 
   return (
     <div className="min-h-screen bg-cream-100">
-      <header className="border-b border-ink/10 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <img src="/images/brand/logo-ruches-de-buc.png" alt="" width={152} height={180} className="h-10 w-auto" />
-            <div>
-              <p className="font-display text-lg font-semibold text-ink">Administration</p>
-              <p className="text-xs text-ink-soft">Les Ruches de Buc</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-5 text-sm">
-            <Link to="/" target="_blank" className="inline-flex items-center gap-1.5 text-ink-muted hover:text-ink">
-              <ExternalLink size={15} aria-hidden="true" /> Voir le site
-            </Link>
-            <button
-              type="button"
-              onClick={() => { void handleLogout(); }}
-              className="inline-flex items-center gap-1.5 text-ink-muted hover:text-ink"
-            >
-              <LogOut size={15} aria-hidden="true" /> Se déconnecter
-            </button>
-          </div>
+      <Header />
+      <div className="border-b border-ink/10 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <h1 className="font-display text-lg font-semibold text-ink">Administration</h1>
+          <button
+            type="button"
+            onClick={() => { void handleLogout(); }}
+            className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink"
+          >
+            <LogOut size={15} aria-hidden="true" /> Se déconnecter
+          </button>
         </div>
-      </header>
+      </div>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
         <div role="tablist" aria-label="Rubriques de l’administration" className="flex flex-wrap gap-2">

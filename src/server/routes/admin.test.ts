@@ -109,7 +109,7 @@ describe('activités', () => {
     expect(await json<unknown[]>(await api('/api/events'))).toEqual([]);
   });
 
-  it('enregistre les heures, le type extraction / vente et trie par date, la plus tardive en haut', async () => {
+  it('enregistre les heures, le type vente et trie par date, la plus tardive en haut', async () => {
     const admin = await loginAdmin();
     await send(admin, '/events', 'POST', { title: 'Tardive', start_date: '2027-10-01', category: 'formation' });
     const created = await send(admin, '/events', 'POST', {
@@ -150,10 +150,32 @@ describe('activités', () => {
     expect((await send(admin, '/events', 'POST', { ...base, start_time: '14:00', end_time: '10:00' })).status).toBe(422);
     expect((await send(admin, '/events', 'POST', { ...base, end_time: '10:00' })).status).toBe(422);
     expect((await send(admin, '/events', 'POST', { ...base, start_time: '25:00' })).status).toBe(422);
-    // Sur deux jours, l'heure de fin peut être plus tôt que celle du début
+  });
+
+  it('enregistre les heures de chaque jour d’une activité sur plusieurs jours', async () => {
+    const admin = await loginAdmin();
+    const base = { title: 'Marché', start_date: '2027-12-08', end_date: '2027-12-09', category: 'extraction' };
+    const created = await send(admin, '/events', 'POST', {
+      ...base,
+      start_time: '14:00',
+      end_time: '15:00',
+      day_times: [{ start_time: '14:00', end_time: '19:00' }],
+    });
+    expect(created.status).toBe(201);
+    const event = await json<{ id: number; day_times: unknown }>(created);
+    expect(event.day_times).toEqual([{ start_time: '14:00', end_time: '19:00' }]);
+
+    // Chaque jour a besoin de son heure de début dès qu'une heure est donnée
+    expect((await send(admin, '/events', 'POST', { ...base, start_time: '14:00' })).status).toBe(422);
+    // L'heure de fin de chaque jour doit suivre son heure de début
     expect(
-      (await send(admin, '/events', 'POST', { ...base, end_date: '2027-09-05', start_time: '14:00', end_time: '10:00' })).status,
-    ).toBe(201);
+      (await send(admin, '/events', 'POST', { ...base, start_time: '14:00', day_times: [{ start_time: '14:00', end_time: '10:00' }] })).status,
+    ).toBe(422);
+    expect((await send(admin, '/events', 'POST', { ...base, end_date: '2028-02-01' })).status).toBe(422);
+
+    // Une date de fin raccourcie supprime les heures des jours en trop
+    const patched = await send(admin, `/events/${String(event.id)}`, 'PATCH', { end_date: null });
+    expect(await json<{ day_times: unknown }>(patched)).toEqual(expect.objectContaining({ day_times: [] }));
   });
 });
 

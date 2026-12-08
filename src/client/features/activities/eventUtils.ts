@@ -58,20 +58,46 @@ export function formatTimeFr(time: string): string {
   return minutes === '00' ? hour : `${hour} ${minutes}`;
 }
 
-/** Quand a lieu une activité : "5 septembre 2026, de 14 h à 17 h", sur plusieurs jours avec "→" */
-export function formatEventWhen(
-  event: Pick<AssociationEvent, 'startDate' | 'endDate' | 'startTime' | 'endTime'>,
-): string {
-  const { startDate, endDate, startTime, endTime } = event;
-  if (endDate && endDate.slice(0, 10) !== startDate.slice(0, 10)) {
-    const start = formatDateFr(startDate) + (startTime ? ` à ${formatTimeFr(startTime)}` : '');
-    const end = formatDateFr(endDate) + (endTime ? ` à ${formatTimeFr(endTime)}` : '');
-    return `${start} → ${end}`;
+/** Ajoute `days` jours à une date AAAA-MM-JJ */
+export function addDays(isoDate: string, days: number): string {
+  const [year, month, day] = isoDate.slice(0, 10).split('-').map(Number);
+  return new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, (day ?? 1) + days)).toISOString().slice(0, 10);
+}
+
+/** Nombre de jours d'une activité, bornes comprises (1 sans date de fin) */
+export function countDays(startDate: string, endDate?: string | null): number {
+  if (!endDate || endDate.slice(0, 10) <= startDate.slice(0, 10)) return 1;
+  return Math.round((Date.parse(endDate.slice(0, 10)) - Date.parse(startDate.slice(0, 10))) / 86_400_000) + 1;
+}
+
+type EventWhenFields = Pick<AssociationEvent, 'startDate' | 'endDate' | 'startTime' | 'endTime' | 'dayTimes'>;
+
+/** Plage horaire d'un jour : "de 14 h à 17 h", "à 14 h" ou "" */
+function formatRange(startTime?: string, endTime?: string): string {
+  if (startTime && endTime) return `de ${formatTimeFr(startTime)} à ${formatTimeFr(endTime)}`;
+  return startTime ? `à ${formatTimeFr(startTime)}` : '';
+}
+
+/**
+ * Quand a lieu une activité : "5 septembre 2026, de 14 h à 17 h".
+ * Sur plusieurs jours, chaque jour a ses heures : "8 décembre 2026, de 14 h à 15 h · 9 décembre 2026, de 14 h à 19 h" ;
+ * mêmes heures chaque jour (ou aucune) : "8 décembre 2026 → 9 décembre 2026, de 14 h à 19 h".
+ */
+export function formatEventWhen(event: EventWhenFields): string {
+  const { startDate, endDate } = event;
+  const count = countDays(startDate, endDate);
+  const days = [
+    { startTime: event.startTime, endTime: event.endTime },
+    ...Array.from({ length: count - 1 }, (_, i) => event.dayTimes?.[i] ?? {}),
+  ].map((d) => formatRange(d.startTime, d.endTime));
+  const first = days[0] ?? '';
+  if (count === 1) return formatDateFr(startDate) + (first ? `, ${first}` : '');
+  if (days.every((range) => range === first)) {
+    return `${formatDateFr(startDate)} → ${formatDateFr(endDate ?? startDate)}${first ? `, ${first}` : ''}`;
   }
-  if (startTime && endTime) {
-    return `${formatDateFr(startDate)}, de ${formatTimeFr(startTime)} à ${formatTimeFr(endTime)}`;
-  }
-  return formatDateFr(startDate) + (startTime ? `, à ${formatTimeFr(startTime)}` : '');
+  return days
+    .map((range, i) => formatDateFr(addDays(startDate, i)) + (range ? `, ${range}` : ''))
+    .join(' · ');
 }
 
 /** Format français du mois : "septembre 2026" */

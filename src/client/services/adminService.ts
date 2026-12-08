@@ -289,6 +289,8 @@ export interface AdminEvent {
   /** Heure HH:MM, facultative */
   start_time: string | null;
   end_time: string | null;
+  /** Plusieurs jours : heures du 2e jour, du 3e jour… */
+  day_times: { start_time: string | null; end_time: string | null }[];
   location: string | null;
   category: EventCategory;
   visibility: Visibility;

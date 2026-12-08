@@ -22,6 +22,7 @@ interface PublicEventDto {
   end_date: string | null;
   start_time?: string | null;
   end_time?: string | null;
+  day_times?: { start_time: string | null; end_time: string | null }[];
   location: string | null;
   category: AssociationEvent['category'];
   image_path: string | null;
@@ -37,6 +38,7 @@ export function mapEventDto(dto: PublicEventDto): AssociationEvent {
     endDate: dto.end_date ?? undefined,
     startTime: dto.start_time ?? undefined,
     endTime: dto.end_time ?? undefined,
+    dayTimes: dto.day_times?.map((d) => ({ startTime: d.start_time ?? undefined, endTime: d.end_time ?? undefined })),
     location: dto.location ?? undefined,
     category: dto.category,
     image: dto.image_path ?? undefined,

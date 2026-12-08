@@ -110,8 +110,20 @@ describe('formatEventWhen', () => {
     expect(formatEventWhen({ startDate: '2027-06-12', startTime: '14:30', endTime: '18:00' })).toBe(
       '12 juin 2027, de 14 h 30 à 18 h',
     );
+  });
+
+  it('donne les heures de chaque jour sur plusieurs jours', () => {
+    const base = { startDate: '2026-12-08', endDate: '2026-12-09' };
+    expect(formatEventWhen(base)).toBe('8 décembre 2026 → 9 décembre 2026');
     expect(
-      formatEventWhen({ startDate: '2027-06-12', endDate: '2027-06-13', startTime: '14:00', endTime: '12:00' }),
-    ).toBe('12 juin 2027 à 14 h → 13 juin 2027 à 12 h');
+      formatEventWhen({ ...base, startTime: '14:00', endTime: '15:00', dayTimes: [{ startTime: '14:00', endTime: '19:00' }] }),
+    ).toBe('8 décembre 2026, de 14 h à 15 h · 9 décembre 2026, de 14 h à 19 h');
+    expect(
+      formatEventWhen({ ...base, startTime: '10:00', endTime: '18:00', dayTimes: [{ startTime: '10:00', endTime: '18:00' }] }),
+    ).toBe('8 décembre 2026 → 9 décembre 2026, de 10 h à 18 h');
+    // Passage d'un mois à l'autre, jour sans heure
+    expect(
+      formatEventWhen({ startDate: '2026-12-31', endDate: '2027-01-01', startTime: '20:00' }),
+    ).toBe('31 décembre 2026, à 20 h · 1 janvier 2027');
   });
 });

@@ -10,7 +10,8 @@ export const CATEGORY_LABELS: Record<EventCategory, string> = {
   fete: 'Fête',
   repas: 'Repas',
   reunion: 'Réunion',
-  vente: 'Extraction / vente',
+  extraction: 'Extraction',
+  vente: 'Vente',
   autre: 'Autre',
 };
 
@@ -25,6 +26,7 @@ export const FILTER_CATEGORIES = [
   'fete',
   'repas',
   'reunion',
+  'extraction',
   'vente',
   'autre',
 ] as const;

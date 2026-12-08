@@ -12,6 +12,7 @@ export type EventCategory =
   | 'fete'
   | 'repas'
   | 'reunion'
+  | 'extraction'
   | 'vente'
   | 'autre';
 
@@ -36,6 +37,8 @@ export interface AssociationEvent {
   startTime?: string;
   /** Heure de fin, HH:MM */
   endTime?: string;
+  /** Sur plusieurs jours : heures des jours suivants (2e jour, 3e jour…) */
+  dayTimes?: { startTime?: string; endTime?: string }[];
   location?: string;
   category: EventCategory;
   /** Chemin d'image local (public/images/...) — jamais une URL externe aléatoire */

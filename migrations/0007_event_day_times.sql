@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `day_times` text;

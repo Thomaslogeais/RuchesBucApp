@@ -18,7 +18,7 @@ import {
   resources,
   siteImages,
 } from '../../db/schema';
-import type { EventRow, NewsRow } from '../../db/schema';
+import type { DayTime, EventRow, NewsRow } from '../../db/schema';
 import { requireCsrf, requireSession } from '../auth';
 import type { ActiveSession } from '../auth';
 import { getDb } from '../db';
@@ -51,6 +51,7 @@ const nowIso = () => new Date().toISOString();
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const day = z.string().regex(DAY).refine((value) => !Number.isNaN(Date.parse(value)), 'date invalide');
 /** Heure au format HH:MM, de 00:00 à 23:59 */
+const MAX_EVENT_DAYS = 31;
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const trimmed = (maxLength: number) => z.string().trim().max(maxLength);
 const optionalText = (maxLength: number) =>
@@ -144,6 +145,7 @@ function eventOut(e: EventRow) {
     end_date: e.endDate,
     start_time: e.startTime,
     end_time: e.endTime,
+    day_times: e.dayTimes ?? [],
     location: e.location,
     category: e.category,
     visibility: e.visibility,
@@ -157,6 +159,10 @@ const eventFields = {
   end_date: day.nullish(),
   start_time: time.nullish(),
   end_time: time.nullish(),
+  day_times: z
+    .array(z.object({ start_time: time.nullable(), end_time: time.nullable() }).strict())
+    .max(MAX_EVENT_DAYS - 1)
+    .nullish(),
   location: optionalText(200),
   category: z.enum(EVENT_CATEGORIES),
   visibility: z.enum(VISIBILITIES),
@@ -172,19 +178,44 @@ interface EventWhen {
   endDate: string | null;
   startTime: string | null;
   endTime: string | null;
+  dayTimes: DayTime[] | null;
 }
 
-function checkDates({ startDate, endDate, startTime, endTime }: EventWhen) {
+/** Nombre de jours de l'activité, bornes comprises (dates AAAA-MM-JJ). */
+function dayCount(startDate: string, endDate: string | null): number {
+  if (!endDate) return 1;
+  return Math.round((Date.parse(endDate) - Date.parse(startDate)) / 86_400_000) + 1;
+}
+
+/**
+ * Vérifie les dates et les heures, puis ajuste les heures des jours suivants au nombre de jours
+ * (une date de fin raccourcie supprime les jours en trop). Chaque jour a sa propre plage horaire ;
+ * sur plusieurs jours, dès qu'une heure est donnée, chaque jour doit avoir son heure de début.
+ */
+function checkDates(when: EventWhen): EventWhen {
+  const { startDate, endDate } = when;
   if (endDate && endDate < startDate) {
     throw new ApiError(422, 'validation_error', 'La date de fin doit être après la date de début.');
   }
-  if (endTime && !startTime) {
-    throw new ApiError(422, 'validation_error', 'Indiquez l’heure de début avant l’heure de fin.');
+  const count = dayCount(startDate, endDate);
+  if (count > MAX_EVENT_DAYS) {
+    throw new ApiError(422, 'validation_error', `Une activité ne peut pas durer plus de ${String(MAX_EVENT_DAYS)} jours.`);
   }
-  const sameDay = !endDate || endDate === startDate;
-  if (sameDay && startTime && endTime && endTime <= startTime) {
-    throw new ApiError(422, 'validation_error', 'L’heure de fin doit être après l’heure de début.');
+  const nextDays = Array.from({ length: count - 1 }, (_, i) => when.dayTimes?.[i] ?? { start_time: null, end_time: null });
+  const days = [{ start_time: when.startTime, end_time: when.endTime }, ...nextDays];
+  for (const d of days) {
+    if (d.end_time && !d.start_time) {
+      throw new ApiError(422, 'validation_error', 'Indiquez l’heure de début avant l’heure de fin.');
+    }
+    if (d.start_time && d.end_time && d.end_time <= d.start_time) {
+      throw new ApiError(422, 'validation_error', 'L’heure de fin doit être après l’heure de début.');
+    }
   }
+  if (count > 1 && days.some((d) => d.start_time) && days.some((d) => !d.start_time)) {
+    throw new ApiError(422, 'validation_error', 'Indiquez l’heure de début de chaque jour.');
+  }
+  const hasNextTimes = nextDays.some((d) => d.start_time);
+  return { ...when, dayTimes: hasNextTimes ? nextDays : null };
 }
 
 adminRoutes.get('/events', async (c) => {
@@ -194,13 +225,13 @@ adminRoutes.get('/events', async (c) => {
 
 adminRoutes.post('/events', async (c) => {
   const input = parseOrThrow(eventCreateSchema, await readJson(c.req.raw));
-  const when: EventWhen = {
+  const when = checkDates({
     startDate: input.start_date,
     endDate: input.end_date ?? null,
     startTime: input.start_time ?? null,
     endTime: input.end_time ?? null,
-  };
-  checkDates(when);
+    dayTimes: input.day_times ?? null,
+  });
   const [created] = await getDb(c.env)
     .insert(events)
     .values({
@@ -222,13 +253,13 @@ adminRoutes.patch('/events/:id', async (c) => {
   const db = getDb(c.env);
   const current = await db.query.events.findFirst({ where: eq(events.id, id) });
   if (!current) throw new ApiError(404, 'not_found', 'Événement introuvable.');
-  const when: EventWhen = {
+  const when = checkDates({
     startDate: input.start_date ?? current.startDate,
     endDate: input.end_date === undefined ? current.endDate : input.end_date,
     startTime: input.start_time === undefined ? current.startTime : input.start_time,
     endTime: input.end_time === undefined ? current.endTime : input.end_time,
-  };
-  checkDates(when);
+    dayTimes: input.day_times === undefined ? current.dayTimes : input.day_times,
+  });
   const [updated] = await db
     .update(events)
     .set({
