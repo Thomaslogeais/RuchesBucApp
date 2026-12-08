@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SITE_ENTRIES, searchEntries, type SearchEntry } from './search';
+import { SITE_ENTRIES, excerpt, searchEntries, type SearchEntry } from './search';
 
 const entries: SearchEntry[] = [
   { group: 'Activités', title: 'Fête de l’Abeille', text: 'Château de Buc', to: '/a' },
@@ -18,6 +18,20 @@ describe('searchEntries', () => {
     expect(searchEntries(entries, 'récolte miel').map((e) => e.to)).toEqual(['/c']);
     expect(searchEntries(entries, 'récolte château')).toEqual([]);
     expect(searchEntries(entries, '  à ')).toEqual([]);
+  });
+
+  it('montre un extrait autour du mot quand le titre ne le contient pas', () => {
+    const page: SearchEntry = {
+      group: 'Pages du site',
+      title: 'Fonctionnement',
+      text: 'Les adhérents se retrouvent au rucher chaque semaine en saison. En été, l’extraction du miel réunit tout le monde autour du nouvel extracteur prêté par la commune.',
+      to: '/f',
+    };
+    expect(excerpt(page, 'extraction')).toBe(
+      '…rucher chaque semaine en saison. En été, l’extraction du miel réunit tout le monde autour du nouvel extracteur…',
+    );
+    expect(excerpt(page, 'fonctionnement')).toBeUndefined(); // déjà dans le titre
+    expect(excerpt({ ...page, keywords: 'ruche', text: '' }, 'ruche')).toBeUndefined(); // mots-clés jamais montrés
   });
 
   it('trouve les questions fréquentes et les parties des pages', () => {

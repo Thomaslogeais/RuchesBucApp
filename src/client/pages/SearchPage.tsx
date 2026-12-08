@@ -6,7 +6,7 @@ import { usePageMeta } from '@/hooks/usePageMeta';
 import { useAssociationEvents } from '@/hooks/useAssociationEvents';
 import { useGalleryAlbums } from '@/hooks/useGalleryAlbums';
 import { useResources } from '@/hooks/useResources';
-import { SEARCH_GROUPS, SITE_ENTRIES, contentEntries, searchEntries, type SearchEntry } from '@/features/search/search';
+import { SEARCH_GROUPS, SITE_ENTRIES, contentEntries, excerpt, searchEntries, type SearchEntry } from '@/features/search/search';
 
 /**
  * Recherche dans tout le site public. Tout se passe dans le navigateur : les contenus publics
@@ -71,7 +71,7 @@ export function SearchPage() {
                     <ul className="mt-3 divide-y divide-ink/10 rounded-xl2 bg-white px-5 shadow-soft">
                       {items.map((entry) => (
                         <li key={`${entry.to}-${entry.title}`}>
-                          <ResultLink entry={entry} />
+                          <ResultLink entry={entry} query={query} />
                         </li>
                       ))}
                     </ul>
@@ -86,7 +86,8 @@ export function SearchPage() {
   );
 }
 
-function ResultLink({ entry }: { entry: SearchEntry }) {
+function ResultLink({ entry, query }: { entry: SearchEntry; query: string }) {
+  const extract = excerpt(entry, query);
   const content = (
     <>
       <span className="font-medium text-ink group-hover:text-honey-700">{entry.title}</span>
@@ -94,6 +95,7 @@ function ResultLink({ entry }: { entry: SearchEntry }) {
         <ArrowUpRight size={14} className="ml-1 inline text-ink-soft" aria-label="(s’ouvre dans un nouvel onglet)" />
       )}
       {entry.detail && <span className="mt-0.5 block text-sm text-ink-muted">{entry.detail}</span>}
+      {extract && <span className="mt-1 block text-sm italic text-ink-soft">{extract}</span>}
     </>
   );
   const className = 'group block py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-honey-500';
