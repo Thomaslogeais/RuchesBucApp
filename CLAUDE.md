@@ -74,7 +74,7 @@ Fonctionnalités : pages publiques (accueil, association, activités, ressources
 | **Pas de Better Auth, pas de comptes, pas de Google** | Aucune identification individuelle n'est nécessaire. |
 | **Deux mots de passe partagés** : un pour l'administration, un pour les adhérents (donné à chaque adhérent) | Fonctionnement voulu par l'association. Ils sont stockés comme **secrets Wrangler** et comparés en temps constant, **sans hachage** (pas de calcul coûteux, compatible avec la limite de 10 ms). Longueur minimale : 8 caractères pour les deux (mots de passe existants conservés), risque compensé par le verrouillage. Verrouillage après plusieurs échecs, stocké dans D1. Sessions par cookie HttpOnly + jeton CSRF pour les écritures. |
 | **Photos traitées dans le navigateur de l'admin** avant l'envoi | Le Worker ne peut pas traiter d'image (CPU). Le navigateur redimensionne, crée la miniature, corrige l'orientation et **supprime les métadonnées (GPS)** ; le serveur revérifie type et taille. |
-| **Pas de nom de domaine pour l'instant** | Le site tourne sur une adresse `*.workers.dev`. Sans domaine vérifié, Resend ne peut envoyer qu'à l'adresse du compte Resend. |
+| **Nom de domaine `lesruchesdebuc.fr`** (acheté chez OVH, DNS gérés par Cloudflare) | Relié au Worker par `routes` dans `wrangler.jsonc` ; `www.` redirigé vers `lesruchesdebuc.fr` par une règle de redirection de la zone ; l'adresse `*.workers.dev` reste active. Tant que le domaine n'est pas vérifié chez Resend, Resend ne peut envoyer qu'à l'adresse du compte Resend. |
 
 ## Règles absolues sur le contenu
 

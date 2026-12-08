@@ -7,6 +7,12 @@
   "upload_source_maps": true,
   "observability": { "enabled": true },
 
+  // Nom de domaine (zone Cloudflare lesruchesdebuc.fr). Cloudflare crée l'enregistrement DNS et le certificat.
+  // www.lesruchesdebuc.fr est redirigé vers cette adresse par une règle de redirection de la zone.
+  "routes": [{ "pattern": "lesruchesdebuc.fr", "custom_domain": true }],
+  // Garde l'ancienne adresse *.workers.dev active (sinon coupée dès qu'il y a des routes)
+  "workers_dev": true,
+
   // Site React : fichiers statiques. Toute adresse inconnue renvoie index.html (routes React).
   // /api et /media passent d'abord par le Worker (Hono).
   "assets": {

@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /admin
+Disallow: /adherents/espace
+Disallow: /api/
+
+Sitemap: https://lesruchesdebuc.fr/sitemap.xml

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- shortcut: pages fixes seulement ; les albums de la galerie n'y sont pas (Google les trouve par les liens de /galerie). -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://lesruchesdebuc.fr/</loc></url>
+  <url><loc>https://lesruchesdebuc.fr/association</loc></url>
+  <url><loc>https://lesruchesdebuc.fr/activites</loc></url>
+  <url><loc>https://lesruchesdebuc.fr/ressources</loc></url>
+  <url><loc>https://lesruchesdebuc.fr/ressources/recettes/pain-epices-classique</loc></url>
+  <url><loc>https://lesruchesdebuc.fr/ressources/recettes/pain-epices-nadine</loc></url>
+  <url><loc>https://lesruchesdebuc.fr/galerie</loc></url>
+  <url><loc>https://lesruchesdebuc.fr/nous-rejoindre</loc></url>
+  <url><loc>https://lesruchesdebuc.fr/contact</loc></url>
+  <url><loc>https://lesruchesdebuc.fr/mentions-legales</loc></url>
+  <url><loc>https://lesruchesdebuc.fr/politique-de-confidentialite</loc></url>
+</urlset>

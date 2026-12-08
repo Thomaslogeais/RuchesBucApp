@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Pause, Play } from 'lucide-react';
 import { Header } from './Header';
@@ -9,6 +10,7 @@ import { useScrollToTop } from '@/hooks/useScrollToTop';
 import { cn } from '@/utils/cn';
 
 const PAGES_WITH_JOIN_CTA = ['/', '/association'];
+const SITE_URL = 'https://lesruchesdebuc.fr';
 
 /**
  * Layout principal du site public.
@@ -18,6 +20,10 @@ const PAGES_WITH_JOIN_CTA = ['/', '/association'];
 export function MainLayout() {
   useScrollToTop();
   const { pathname } = useLocation();
+  // Adresse officielle de la page : Google ne compte pas en double www. ou l'adresse workers.dev
+  useEffect(() => {
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', `${SITE_URL}${pathname}`);
+  }, [pathname]);
   const { paused, toggle } = useAnimationsPaused();
   const Icon = paused ? Play : Pause;
   const label = paused ? 'Relancer les animations' : 'Mettre les animations en pause';
