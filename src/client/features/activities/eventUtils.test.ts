@@ -6,6 +6,7 @@ import {
   groupByMonth,
   formatDateFr,
   formatEventWhen,
+  formatEventWhenLines,
   formatTimeFr,
   formatMonthFr,
   shiftMonth,
@@ -118,9 +119,13 @@ describe('formatEventWhen', () => {
     expect(
       formatEventWhen({ ...base, startTime: '14:00', endTime: '15:00', dayTimes: [{ startTime: '14:00', endTime: '19:00' }] }),
     ).toBe('8 décembre 2026, de 14 h à 15 h · 9 décembre 2026, de 14 h à 19 h');
+    // Une ligne par jour au plus
     expect(
-      formatEventWhen({ ...base, startTime: '10:00', endTime: '18:00', dayTimes: [{ startTime: '10:00', endTime: '18:00' }] }),
-    ).toBe('8 décembre 2026 → 9 décembre 2026, de 10 h à 18 h');
+      formatEventWhenLines({ ...base, startTime: '10:00', endTime: '19:00', dayTimes: [{ startTime: '10:00', endTime: '18:00' }] }),
+    ).toEqual(['8 décembre 2026, de 10 h à 19 h', '9 décembre 2026, de 10 h à 18 h']);
+    expect(
+      formatEventWhenLines({ ...base, startTime: '10:00', endTime: '18:00', dayTimes: [{ startTime: '10:00', endTime: '18:00' }] }),
+    ).toEqual(['8 décembre 2026 → 9 décembre 2026', 'de 10 h à 18 h, chaque jour']);
     // Passage d'un mois à l'autre, jour sans heure
     expect(
       formatEventWhen({ startDate: '2026-12-31', endDate: '2027-01-01', startTime: '20:00' }),

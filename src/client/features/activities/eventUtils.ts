@@ -79,11 +79,12 @@ function formatRange(startTime?: string, endTime?: string): string {
 }
 
 /**
- * Quand a lieu une activité : "5 septembre 2026, de 14 h à 17 h".
- * Sur plusieurs jours, chaque jour a ses heures : "8 décembre 2026, de 14 h à 15 h · 9 décembre 2026, de 14 h à 19 h" ;
- * mêmes heures chaque jour (ou aucune) : "8 décembre 2026 → 9 décembre 2026, de 14 h à 19 h".
+ * Quand a lieu une activité, une ligne par jour au plus : ["5 septembre 2026, de 14 h à 17 h"].
+ * Sur plusieurs jours, chaque jour a sa ligne : ["8 décembre 2026, de 14 h à 15 h", "9 décembre 2026, de 14 h à 19 h"] ;
+ * mêmes heures chaque jour : ["8 décembre 2026 → 9 décembre 2026", "de 14 h à 19 h, chaque jour"] ;
+ * sans heure : ["8 décembre 2026 → 9 décembre 2026"].
  */
-export function formatEventWhen(event: EventWhenFields): string {
+export function formatEventWhenLines(event: EventWhenFields): string[] {
   const { startDate, endDate } = event;
   const count = countDays(startDate, endDate);
   const days = [
@@ -91,13 +92,17 @@ export function formatEventWhen(event: EventWhenFields): string {
     ...Array.from({ length: count - 1 }, (_, i) => event.dayTimes?.[i] ?? {}),
   ].map((d) => formatRange(d.startTime, d.endTime));
   const first = days[0] ?? '';
-  if (count === 1) return formatDateFr(startDate) + (first ? `, ${first}` : '');
+  if (count === 1) return [formatDateFr(startDate) + (first ? `, ${first}` : '')];
   if (days.every((range) => range === first)) {
-    return `${formatDateFr(startDate)} → ${formatDateFr(endDate ?? startDate)}${first ? `, ${first}` : ''}`;
+    const span = `${formatDateFr(startDate)} → ${formatDateFr(endDate ?? startDate)}`;
+    return first ? [span, `${first}, chaque jour`] : [span];
   }
-  return days
-    .map((range, i) => formatDateFr(addDays(startDate, i)) + (range ? `, ${range}` : ''))
-    .join(' · ');
+  return days.map((range, i) => formatDateFr(addDays(startDate, i)) + (range ? `, ${range}` : ''));
+}
+
+/** Même information sur une seule ligne (lignes séparées par " · "), pour un texte court */
+export function formatEventWhen(event: EventWhenFields): string {
+  return formatEventWhenLines(event).join(' · ');
 }
 
 /** Format français du mois : "septembre 2026" */

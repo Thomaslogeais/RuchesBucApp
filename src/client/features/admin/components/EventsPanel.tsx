@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { CATEGORY_LABELS } from '@/components/sections/activities/categoryLabels';
-import { addDays, countDays, formatEventWhen, todayIso } from '@/features/activities/eventUtils';
+import { EventWhen } from '@/components/sections/activities/EventWhen';
+import { addDays, countDays, todayIso } from '@/features/activities/eventUtils';
 import {
   createEvent,
   deleteEvent,
@@ -335,19 +336,21 @@ function EventList({
             <li key={event.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 py-4">
               <div className="min-w-[12rem] flex-1">
                 <p className="font-medium text-ink">{event.title}</p>
-                <p className="mt-0.5 text-sm text-ink-muted">
-                  {formatEventWhen({
-                    startDate: event.start_date,
-                    endDate: event.end_date ?? undefined,
-                    startTime: event.start_time ?? undefined,
-                    endTime: event.end_time ?? undefined,
-                    dayTimes: event.day_times.map((d) => ({
-                      startTime: d.start_time ?? undefined,
-                      endTime: d.end_time ?? undefined,
-                    })),
-                  })}
-                  {event.location ? ` · ${event.location}` : ''}
-                </p>
+                <div className="mt-0.5 text-sm text-ink-muted">
+                  <EventWhen
+                    event={{
+                      startDate: event.start_date,
+                      endDate: event.end_date ?? undefined,
+                      startTime: event.start_time ?? undefined,
+                      endTime: event.end_time ?? undefined,
+                      dayTimes: event.day_times.map((d) => ({
+                        startTime: d.start_time ?? undefined,
+                        endTime: d.end_time ?? undefined,
+                      })),
+                    }}
+                  />
+                  {event.location && <p>{event.location}</p>}
+                </div>
                 <div className="mt-1.5 flex flex-wrap gap-2">
                   <StatusBadge tone="muted">{CATEGORY_LABELS[event.category]}</StatusBadge>
                   {event.visibility === 'public' ? (

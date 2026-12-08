@@ -8,7 +8,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { CATEGORY_LABELS } from '@/components/sections/activities/categoryLabels';
-import { formatEventWhen, splitPastAndUpcoming, todayIso } from '@/features/activities/eventUtils';
+import { EventWhen } from '@/components/sections/activities/EventWhen';
+import { splitPastAndUpcoming, todayIso } from '@/features/activities/eventUtils';
 import { useAssociationEvents } from '@/hooks/useAssociationEvents';
 
 const MAX_EVENTS = 3;
@@ -55,10 +56,10 @@ export function UpcomingEventsSection() {
             <ul className="flex flex-col gap-4">
               {upcoming.map((event) => (
                 <li key={event.id}>
-                  <Card hoverable className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                    <div className="flex items-center gap-4 sm:w-48 sm:shrink-0">
+                  <Card hoverable className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8">
+                    <div className="flex items-center gap-4 sm:w-80 sm:shrink-0">
                       <Calendar size={20} className="shrink-0 text-honey-500" aria-hidden="true" />
-                      <span className="text-sm font-medium text-ink">{formatEventWhen(event)}</span>
+                      <EventWhen event={event} className="text-sm font-medium text-ink" />
                     </div>
 
                     <div className="flex-1">

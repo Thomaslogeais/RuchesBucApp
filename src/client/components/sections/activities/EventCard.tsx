@@ -1,8 +1,8 @@
 import { Calendar, MapPin } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { formatEventWhen } from '@/features/activities/eventUtils';
 import { CATEGORY_LABELS } from './categoryLabels';
+import { EventWhen } from './EventWhen';
 import type { AssociationEvent } from '@/types/events';
 
 interface EventCardProps {
@@ -12,12 +12,10 @@ interface EventCardProps {
 /** Carte d'un événement : date (ISO + format français), titre, catégorie, lieu */
 export function EventCard({ event }: EventCardProps) {
   return (
-    <Card hoverable className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
-      <div className="flex items-center gap-3 sm:w-56 sm:shrink-0">
+    <Card hoverable className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-8">
+      <div className="flex items-center gap-3 sm:w-80 sm:shrink-0">
         <Calendar size={20} className="shrink-0 text-honey-500" aria-hidden="true" />
-        <time dateTime={event.startDate} className="text-sm font-medium text-ink">
-          {formatEventWhen(event)}
-        </time>
+        <EventWhen event={event} className="text-sm font-medium text-ink" />
       </div>
       <div className="flex-1">
         <div className="flex flex-wrap items-center gap-2">
