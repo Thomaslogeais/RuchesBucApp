@@ -13,6 +13,7 @@ import { GaleriePage } from '@/pages/GaleriePage';
 import { GalleryAlbumPage } from '@/pages/GalleryAlbumPage';
 import { NousRejoindre } from '@/pages/NousRejoindre';
 import { ContactPage } from '@/pages/ContactPage';
+import { SearchPage } from '@/pages/SearchPage';
 import { AdherentsPage } from '@/pages/AdherentsPage';
 import { MemberSpacePage } from '@/pages/MemberSpacePage';
 import { MentionsLegalesPage } from '@/pages/MentionsLegalesPage';
@@ -41,6 +42,7 @@ const router = createBrowserRouter([
       { path: 'galerie/:albumId', element: <GalleryAlbumPage /> },
       { path: 'nous-rejoindre', element: <NousRejoindre /> },
       { path: 'contact', element: <ContactPage /> },
+      { path: 'recherche', element: <SearchPage /> },
       { path: 'adherents', element: <AdherentsPage /> },
       { path: 'adherents/espace', element: <MemberSpacePage /> },
       { path: 'mentions-legales', element: <MentionsLegalesPage /> },

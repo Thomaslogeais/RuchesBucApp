@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { NavLink as RouterNavLink } from 'react-router-dom';
-import { Lock } from 'lucide-react';
+import { Lock, Search } from 'lucide-react';
 import { PUBLIC_NAV_LINKS, ADHERENTS_LINK } from '@/data/navigation';
 import { JoinButton } from '@/components/ui/JoinButton';
 
@@ -78,6 +78,16 @@ export function MobileNavigation({ open, onClose, triggerRef }: MobileNavigation
           >
             <Lock size={16} aria-hidden="true" />
             {ADHERENTS_LINK.label}
+          </RouterNavLink>
+        </li>
+        <li>
+          <RouterNavLink
+            to="/recherche"
+            onClick={onClose}
+            className={({ isActive }) => `flex items-center gap-2 ${linkClasses({ isActive })}`}
+          >
+            <Search size={16} aria-hidden="true" />
+            Rechercher
           </RouterNavLink>
         </li>
       </ul>

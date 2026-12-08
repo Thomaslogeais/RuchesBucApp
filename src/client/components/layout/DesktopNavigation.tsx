@@ -1,5 +1,5 @@
 import { NavLink as RouterNavLink } from 'react-router-dom';
-import { Lock } from 'lucide-react';
+import { Lock, Search } from 'lucide-react';
 import { PUBLIC_NAV_LINKS, ADHERENTS_LINK } from '@/data/navigation';
 
 /**
@@ -31,6 +31,19 @@ export function DesktopNavigation() {
       >
         <Lock size={14} aria-hidden="true" />
         {ADHERENTS_LINK.label}
+      </RouterNavLink>
+
+      <RouterNavLink
+        to="/recherche"
+        aria-label="Rechercher sur le site"
+        title="Rechercher"
+        className={({ isActive }) =>
+          `mr-2 rounded-full p-2.5 transition-colors duration-250 ${
+            isActive ? 'bg-honey-50 text-honey-600' : 'text-ink-muted hover:bg-cream-200 hover:text-ink'
+          }`
+        }
+      >
+        <Search size={18} aria-hidden="true" />
       </RouterNavLink>
     </nav>
   );
