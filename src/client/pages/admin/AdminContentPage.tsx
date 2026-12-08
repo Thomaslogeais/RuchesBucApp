@@ -69,7 +69,18 @@ export function AdminContentPage() {
     getAdminSession()
       .then(async (state) => {
         setAuthed(state.authenticated);
-        if (state.authenticated) await reload();
+        if (!state.authenticated) return;
+        // Un échec de chargement n'est pas une déconnexion : renvoyer vers /admin ferait une boucle
+        // (la page de connexion voit la session valide et revient ici aussitôt).
+        try {
+          await reload();
+        } catch (error) {
+          if (error instanceof ApiClientError && error.status === 401) {
+            setAuthed(false);
+            return;
+          }
+          setFeedback({ tone: 'error', text: 'Le contenu n’a pas pu être chargé. Rechargez la page dans un instant.' });
+        }
       })
       .catch(() => {
         setAuthed(false);
