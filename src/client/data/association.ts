@@ -22,6 +22,11 @@ export const ASSOCIATION_INFO: AssociationInfo = {
   foundedYear: 2019,
 };
 
+/** Adresse de l'association sur Google Maps (pied de page et page Contact). */
+export const ASSOCIATION_MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+  `${ASSOCIATION_INFO.address.street}, ${ASSOCIATION_INFO.address.postalCode} ${ASSOCIATION_INFO.address.city}, ${ASSOCIATION_INFO.address.country}`,
+)}`;
+
 /**
  * Ruchers de l'association.
  * Sources : site actuel https://ruchesdebuc.jimdofree.com/

@@ -1,7 +1,7 @@
 import { MobileSection } from '@/components/ui/MobileSection';
 import { Mail, MapPin, Clock } from 'lucide-react';
 import { usePageMeta } from '@/hooks/usePageMeta';
-import { ASSOCIATION_INFO } from '@/data/association';
+import { ASSOCIATION_INFO, ASSOCIATION_MAPS_URL } from '@/data/association';
 import { Container } from '@/components/ui/Container';
 import { ContactForm } from '@/components/sections/contact/ContactForm';
 
@@ -54,9 +54,7 @@ export function ContactPage() {
                   <div>
                     <p className="font-medium text-ink">Localisation</p>
                     <a
-                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                        `${ASSOCIATION_INFO.address.street}, ${ASSOCIATION_INFO.address.postalCode} ${ASSOCIATION_INFO.address.city}, ${ASSOCIATION_INFO.address.country}`,
-                      )}`}
+                      href={ASSOCIATION_MAPS_URL}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="underline hover:text-ink"

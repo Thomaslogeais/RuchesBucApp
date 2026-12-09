@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Mail, MapPin, Lock } from 'lucide-react';
-import { ASSOCIATION_INFO } from '@/data/association';
+import { ASSOCIATION_INFO, ASSOCIATION_MAPS_URL } from '@/data/association';
 import { FOOTER_NAV_LINKS, FOOTER_LEGAL_LINKS } from '@/data/navigation';
 import { PUBLIC_PARTNERS } from '@/data/partners';
 import { Container } from '@/components/ui/Container';
@@ -47,12 +47,20 @@ export function Footer() {
           <div>
             <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-white">Contact</h3>
             <ul className="space-y-2.5 text-sm text-cream-100/90">
-              <li className="flex items-center gap-2">
-                <MapPin size={14} className="hidden shrink-0 sm:block text-honey-500" aria-hidden="true" />
-                <span>
-                  {ASSOCIATION_INFO.address.city} {ASSOCIATION_INFO.address.postalCode},{' '}
+              <li className="flex items-start gap-2">
+                <MapPin size={14} className="mt-0.5 hidden shrink-0 sm:block text-honey-500" aria-hidden="true" />
+                <a
+                  href={ASSOCIATION_MAPS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-honey-200 hover:underline"
+                >
+                  {ASSOCIATION_INFO.address.street}
+                  <br />
+                  {ASSOCIATION_INFO.address.postalCode} {ASSOCIATION_INFO.address.city},{' '}
                   {ASSOCIATION_INFO.address.department}
-                </span>
+                  <span className="sr-only"> (voir sur Google Maps, nouvel onglet)</span>
+                </a>
               </li>
               <li className="flex items-center gap-2">
                 <Mail size={14} className="hidden shrink-0 sm:block text-honey-500" aria-hidden="true" />
