@@ -33,7 +33,7 @@ function configuredApp() {
   const app = new Hono<{ Bindings: Env }>();
   app.onError((error, c) => errorResponse(c, error));
   app.route('/api', contactRoutes);
-  const configured = { ...env, RESEND_API_KEY: 're_test', CONTACT_RECIPIENT_ADDRESS: 'asso@example.org' };
+  const configured = { ...env, RESEND_API_KEY: 're_test', CONTACT_RECIPIENT_ADDRESS: 'asso@example.org, bureau@example.org' };
   return (path: string, body: unknown) =>
     app.request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, configured);
 }
@@ -67,8 +67,24 @@ describe('formulaires', () => {
     const [url, init] = fetchSpy.mock.calls[0] ?? [];
     expect(url).toBe('https://api.resend.com/emails');
     const payload = JSON.parse(init?.body as string) as Record<string, unknown>;
-    expect(payload).toMatchObject({ to: ['asso@example.org'], reply_to: 'marie@example.org' });
+    expect(payload).toMatchObject({ to: ['asso@example.org', 'bureau@example.org'], reply_to: 'marie@example.org' });
     expect(String(payload.text)).toContain('Marie');
+  });
+
+  it('le formulaire d’adhésion part aux mêmes adresses que le formulaire de contact', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"id":"2"}', { status: 200 }));
+    const response = await configuredApp()('/api/contact/membership', {
+      last_name: 'Dupont',
+      first_name: 'Marie',
+      address: '1 rue des Abeilles, Buc',
+      email: 'marie@example.org',
+      phone: '0612345678',
+      message: 'Je souhaite adhérer à l’association.',
+      consent: true,
+    });
+    expect(response.status).toBe(200);
+    const payload = JSON.parse(fetchSpy.mock.calls[0]?.[1]?.body as string) as Record<string, unknown>;
+    expect(payload.to).toEqual(['asso@example.org', 'bureau@example.org']);
   });
 
   it('configuré mais Resend en échec : 502', async () => {

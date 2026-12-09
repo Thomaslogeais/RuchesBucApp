@@ -67,7 +67,8 @@ async function sendEmail(env: Env, subject: string, body: string, replyTo: strin
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: env.CONTACT_FROM_ADDRESS,
-        to: [env.CONTACT_RECIPIENT_ADDRESS],
+        // Plusieurs destinataires possibles, séparés par des virgules
+        to: env.CONTACT_RECIPIENT_ADDRESS.split(',').map((address) => address.trim()).filter(Boolean),
         reply_to: replyTo,
         subject,
         text: body,

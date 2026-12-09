@@ -11,6 +11,7 @@ export const PUBLIC_NAV_LINKS: NavLink[] = [
   { label: 'Activités', path: '/activites' },
   { label: 'Ressources', path: '/ressources' },
   { label: 'Galerie', path: '/galerie' },
+  { label: 'Contact', path: '/contact' },
 ];
 
 /**
