@@ -1,6 +1,6 @@
 // ─── Types de la galerie photographique ───────────────────────────────────────
 
-export type GalleryCategory = 'rucher' | 'formation' | 'recolte' | 'evenement' | 'chantier';
+export type GalleryCategory = 'rucher' | 'formation' | 'atelier' | 'recolte' | 'evenement' | 'chantier';
 
 /**
  * Statut d'une photo :

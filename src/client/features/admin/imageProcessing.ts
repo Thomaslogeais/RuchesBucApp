@@ -48,7 +48,12 @@ async function decode(file: File): Promise<ImageBitmap> {
     // « from-image » applique l'orientation enregistrée par l'appareil photo
     return await createImageBitmap(file, { imageOrientation: 'from-image' });
   } catch {
-    throw new ImagePreparationError('Format non pris en charge : utilisez une photo JPEG, PNG ou WebP.');
+    // Un JPEG peut aussi échouer (fichier abîmé, mémoire saturée) : ne pas parler de format à tort
+    throw new ImagePreparationError(
+      ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
+        ? 'La photo n’a pas pu être lue (fichier abîmé ou mémoire du navigateur saturée). Réessayez, ou envoyez-la seule.'
+        : 'Format non pris en charge (HEIC, RAW…) : utilisez une photo JPEG, PNG ou WebP.',
+    );
   }
 }
 

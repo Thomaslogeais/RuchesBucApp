@@ -1,5 +1,6 @@
 import type { SiteImageSlot } from '@/types/siteImages';
 import type { EventCategory as EventCategoryType } from '@/types/events';
+import type { GalleryCategory as GalleryCategoryType } from '@/types/gallery';
 import type { MemberSection } from '@/data/member-sections';
 import type { SiteImageDto } from '@/services/siteImageService';
 import { apiRequest, ApiClientError, API_BASE_URL } from '@/services/api';
@@ -67,7 +68,7 @@ export interface AlbumInput {
   description: string;
   album_date?: string;
   season?: string;
-  category: 'rucher' | 'formation' | 'recolte' | 'evenement' | 'chantier';
+  category: GalleryCategoryType;
   visibility: 'public' | 'members' | 'draft';
 }
 
@@ -160,6 +161,13 @@ export async function replaceResourceFile(id: number, file: File): Promise<void>
 
 export async function deletePhoto(id: number): Promise<void> {
   await apiRequest(`/admin/photos/${String(id)}`, { method: 'DELETE', headers: { 'X-CSRF-Token': requireCsrf() } });
+}
+
+export async function publishAlbumPhotos(albumId: number): Promise<{ published: number }> {
+  return apiRequest<{ published: number }>(`/admin/albums/${String(albumId)}/publish`, {
+    method: 'POST',
+    headers: { 'X-CSRF-Token': requireCsrf() },
+  });
 }
 
 export async function updatePhoto(

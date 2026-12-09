@@ -29,7 +29,7 @@ export const EVENT_CATEGORIES = [
 ] as const;
 export const RESOURCE_CATEGORIES = ['guides', 'documentation', 'livres', 'videos', 'liens'] as const;
 export const RESOURCE_TYPES = ['pdf', 'book', 'video', 'external-link'] as const;
-export const GALLERY_CATEGORIES = ['rucher', 'formation', 'recolte', 'evenement', 'chantier'] as const;
+export const GALLERY_CATEGORIES = ['rucher', 'formation', 'atelier', 'recolte', 'evenement', 'chantier'] as const;
 export const PHOTO_STATUSES = ['authorized', 'pending'] as const;
 export const SITE_IMAGE_SLOTS = [
   'home-hero',

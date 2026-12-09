@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { todayIso } from '@/features/activities/eventUtils';
 import { sortAdminAlbums } from '@/features/gallery/galleryUtils';
-import { mediaUrl } from '@/services/api';
+import { ApiClientError, mediaUrl } from '@/services/api';
 import {
   createAlbum,
   deleteAlbum,
   deletePhoto,
+  publishAlbumPhotos,
   replacePhotoFile,
   updateAlbum,
   updatePhoto,
@@ -33,6 +34,7 @@ import {
 const CATEGORY_LABELS: Record<GalleryCategory, string> = {
   rucher: 'Rucher',
   formation: 'Formation',
+  atelier: 'Atelier',
   recolte: 'Récolte',
   evenement: 'Événement',
   chantier: 'Chantier',
@@ -218,28 +220,44 @@ function AlbumCard({ album, run, defaultOpen }: { album: AdminAlbum; run: RunAct
   const handleUpload = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (pending.length === 0 || progress) return;
-    let done = 0;
-    for (const { file, caption } of pending) {
-      setProgress(`Envoi ${String(done + 1)} / ${String(pending.length)}…`);
-      const ok = await run(() => uploadPhoto(album.id, file, caption.trim()), '');
-      if (!ok) break;
-      done += 1;
+    // Une photo refusée n'arrête pas les autres ; seules les refusées restent à renvoyer
+    const failed: PendingPhoto[] = [];
+    const reasons: string[] = [];
+    for (const [index, item] of pending.entries()) {
+      setProgress(`Envoi ${String(index + 1)} / ${String(pending.length)}…`);
+      try {
+        await uploadPhoto(album.id, item.file, item.caption.trim());
+      } catch (error) {
+        if (error instanceof ApiClientError && error.status === 401) {
+          setProgress(null);
+          await run(() => Promise.reject(error), ''); // session expirée : retour à la connexion
+          return;
+        }
+        failed.push(item);
+        reasons.push(`« ${item.file.name} » : ${error instanceof Error ? error.message : 'envoi impossible.'}`);
+      }
     }
     setProgress(null);
-    if (done === pending.length) {
+    const sent = pending.length - failed.length;
+    await run(
+      () => Promise.resolve(),
+      sent > 0 ? `${String(sent)} photo(s) ajoutée(s), en attente. Cliquez sur « Publier » pour les afficher sur le site.` : '',
+    );
+    if (failed.length > 0) {
+      setPending(failed);
+      const plural = failed.length > 1 ? 's' : '';
       await run(
-        () => Promise.resolve(),
-        `${String(done)} photo(s) ajoutée(s), en attente. Cliquez sur « Publier » pour les afficher sur le site.`,
+        () => Promise.reject(new Error(`${String(failed.length)} photo${plural} non envoyée${plural} (toujours sélectionnée${plural} ci-dessous, cliquez à nouveau sur « Envoyer ») — ${reasons.join(' ; ')}`)),
+        '',
       );
+    } else {
       choose([]);
       setFormKey((key) => key + 1);
-    } else {
-      // Les photos déjà envoyées ne doivent pas repartir une seconde fois
-      setPending((items) => items.slice(done));
     }
   };
 
   const published = album.photos.filter((p) => p.status === 'authorized').length;
+  const waiting = album.photos.length - published;
 
   return (
     <div id={`album-${String(album.id)}`}>
@@ -259,6 +277,19 @@ function AlbumCard({ album, run, defaultOpen }: { album: AdminAlbum; run: RunAct
             <option key={value} value={value}>{label}</option>
           ))}
         </select>
+        {waiting > 0 && (
+          <button
+            type="button"
+            className={primaryButtonClass}
+            onClick={() => {
+              if (window.confirm(`Publier les ${String(waiting)} photo(s) en attente de cet album ?\n\nSi des personnes sont reconnaissables, vous devez avoir leur accord écrit.`)) {
+                void run(() => publishAlbumPhotos(album.id), `${String(waiting)} photo(s) publiée(s).`);
+              }
+            }}
+          >
+            Publier toutes les photos ({waiting})
+          </button>
+        )}
         <button type="button" className={linkButtonClass} aria-expanded={editing} onClick={() => { setEditing(!editing); }}>
           Modifier l’album
         </button>

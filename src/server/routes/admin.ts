@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { asc, desc, eq, max } from 'drizzle-orm';
+import { and, asc, desc, eq, max } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   EVENT_CATEGORIES,
@@ -569,6 +569,17 @@ const photoPatchSchema = z
   .strict();
 
 /** Modifie une photo. status « authorized » uniquement après accord écrit des personnes visibles. */
+/** Publie d'un coup toutes les photos en attente d'un album (l'admin a confirmé avoir les accords). */
+adminRoutes.post('/albums/:id/publish', async (c) => {
+  const albumId = parseId(c.req.param('id'));
+  const published = await getDb(c.env)
+    .update(galleryImages)
+    .set({ status: 'authorized', updatedAt: nowIso() })
+    .where(and(eq(galleryImages.albumId, albumId), eq(galleryImages.status, 'pending')))
+    .returning({ id: galleryImages.id });
+  return c.json({ published: published.length });
+});
+
 adminRoutes.patch('/photos/:id', async (c) => {
   const id = parseId(c.req.param('id'));
   const input = parseOrThrow(photoPatchSchema, await readJson(c.req.raw));

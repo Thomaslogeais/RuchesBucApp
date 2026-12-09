@@ -14,7 +14,7 @@ import {
 import { GALLERY_CATEGORY_LABELS } from '@/features/gallery/galleryLabels';
 import { AlbumGrid } from './AlbumGrid';
 
-const CATEGORY_OPTIONS: CategoryFilter[] = ['all', 'rucher', 'formation', 'recolte', 'evenement', 'chantier'];
+const CATEGORY_OPTIONS: CategoryFilter[] = ['all', 'rucher', 'formation', 'atelier', 'recolte', 'evenement', 'chantier'];
 
 /** Liste des albums avec filtres par catégorie et par saison, tri le plus récent d'abord. */
 export function AlbumsExplorer() {

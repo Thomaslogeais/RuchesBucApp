@@ -4,6 +4,7 @@ import type { GalleryCategory } from '@/types/gallery';
 export const GALLERY_CATEGORY_LABELS: Record<GalleryCategory, string> = {
   rucher: 'Vie du rucher',
   formation: 'Formations',
+  atelier: 'Ateliers',
   recolte: 'Récoltes',
   evenement: 'Événements',
   chantier: 'Chantiers',

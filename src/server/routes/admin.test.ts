@@ -249,6 +249,20 @@ describe('galerie', () => {
     expect((await api(images[0]?.src_path ?? '')).status).toBe(200);
   });
 
+  it('« Publier toutes les photos » publie seulement les photos en attente de cet album', async () => {
+    const admin = await loginAdmin();
+    const albumId = await createAlbum(admin);
+    const otherId = await createAlbum(admin);
+    const add = (id: number) =>
+      upload(admin, `/albums/${String(id)}/photos`, 'POST', { file: jpegFile(800, 600), thumbnail: jpegFile(400, 300) });
+    for (const id of [albumId, albumId, otherId]) expect((await add(id)).status).toBe(201);
+
+    const response = await send(admin, `/albums/${String(albumId)}/publish`, 'POST');
+    expect(await json<{ published: number }>(response)).toEqual({ published: 2 });
+    expect((await json<{ images: unknown[] }>(await api(`/api/albums/${String(albumId)}`))).images).toHaveLength(2);
+    expect((await json<{ images: unknown[] }>(await api(`/api/albums/${String(otherId)}`))).images).toEqual([]);
+  });
+
   it('légende facultative : affichée si elle existe, limitée à 100 caractères, modifiable et effaçable', async () => {
     const admin = await loginAdmin();
     const albumId = await createAlbum(admin);
