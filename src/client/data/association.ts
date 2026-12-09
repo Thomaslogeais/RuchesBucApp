@@ -12,7 +12,7 @@ export const ASSOCIATION_INFO: AssociationInfo = {
   napiNumber: 'A5068320',
   affiliations: ['SIARP', 'GDSAIF'],
   address: {
-    street: '',
+    street: '6 place de la République', // donnée par l'association (décembre 2026)
     city: 'Buc',
     postalCode: '78530',
     department: 'Yvelines',

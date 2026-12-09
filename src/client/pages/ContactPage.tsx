@@ -7,7 +7,7 @@ import { ContactForm } from '@/components/sections/contact/ContactForm';
 
 /**
  * Page Contact. Coordonnées limitées aux informations publiques vérifiées :
- * e-mail officiel et ville. Aucune adresse de rue ni position précise des ruchers.
+ * e-mail officiel et adresse de l'association. Aucune position précise des ruchers.
  */
 export function ContactPage() {
   usePageMeta({
@@ -55,13 +55,15 @@ export function ContactPage() {
                     <p className="font-medium text-ink">Localisation</p>
                     <a
                       href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                        `${ASSOCIATION_INFO.address.city} ${ASSOCIATION_INFO.address.postalCode} ${ASSOCIATION_INFO.address.country}`,
+                        `${ASSOCIATION_INFO.address.street}, ${ASSOCIATION_INFO.address.postalCode} ${ASSOCIATION_INFO.address.city}, ${ASSOCIATION_INFO.address.country}`,
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="underline hover:text-ink"
                     >
-                      {ASSOCIATION_INFO.address.city} ({ASSOCIATION_INFO.address.postalCode}),{' '}
+                      {ASSOCIATION_INFO.address.street}
+                      <br />
+                      {ASSOCIATION_INFO.address.postalCode} {ASSOCIATION_INFO.address.city},{' '}
                       {ASSOCIATION_INFO.address.department}
                       <span className="sr-only"> (voir sur Google Maps, nouvel onglet)</span>
                     </a>
