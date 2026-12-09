@@ -6,6 +6,7 @@ import { usePageMeta } from '@/hooks/usePageMeta';
 import { useAssociationEvents } from '@/hooks/useAssociationEvents';
 import { useGalleryAlbums } from '@/hooks/useGalleryAlbums';
 import { useResources } from '@/hooks/useResources';
+import { useFaq } from '@/hooks/useFaq';
 import { SEARCH_GROUPS, SITE_ENTRIES, contentEntries, excerpt, searchEntries, type SearchEntry } from '@/features/search/search';
 
 /**
@@ -20,11 +21,12 @@ export function SearchPage() {
   const { events, isLoading: loadingEvents } = useAssociationEvents();
   const { resources, isLoading: loadingResources } = useResources();
   const { albums, isLoading: loadingAlbums } = useGalleryAlbums();
-  const loading = loadingEvents || loadingResources || loadingAlbums;
+  const { faq, isLoading: loadingFaq } = useFaq();
+  const loading = loadingEvents || loadingResources || loadingAlbums || loadingFaq;
 
   const entries = useMemo(
-    () => [...SITE_ENTRIES, ...contentEntries(events, resources, albums)],
-    [events, resources, albums],
+    () => [...SITE_ENTRIES, ...contentEntries(events, resources, albums, faq)],
+    [events, resources, albums, faq],
   );
   const results = useMemo(() => searchEntries(entries, query), [entries, query]);
   const hasQuery = query.trim().length >= 2;

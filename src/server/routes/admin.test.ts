@@ -453,3 +453,29 @@ describe('photos d’une actualité', () => {
     expect((await env.FILES.list()).objects).toEqual([]);
   });
 });
+
+describe('questions fréquentes', () => {
+  type Faq = { id: number; question: string; answer: string };
+  const publicFaq = async () => json<Faq[]>(await api('/api/faq'));
+
+  it('ajout en bas de liste, modification, ordre et suppression, visibles sur la page publique', async () => {
+    const admin = await loginAdmin();
+    const before = await publicFaq();
+    const created = await json<Faq>(await send(admin, '/faq', 'POST', { question: 'Peut-on venir avec des enfants ?', answer: 'Oui.' }));
+    expect((await publicFaq()).at(-1)).toEqual(created);
+
+    await send(admin, `/faq/${String(created.id)}`, 'PATCH', { answer: 'Oui, accompagnés.' });
+    expect((await send(admin, `/faq/${String(created.id)}/move`, 'POST', { direction: 'up' })).status).toBe(204);
+    const moved = await publicFaq();
+    expect(moved.at(-2)).toMatchObject({ id: created.id, answer: 'Oui, accompagnés.' });
+
+    expect((await send(admin, `/faq/${String(created.id)}`, 'DELETE')).status).toBe(204);
+    expect(await publicFaq()).toEqual(before);
+  });
+
+  it('refuse une question vide et protège les écritures', async () => {
+    const admin = await loginAdmin();
+    expect((await send(admin, '/faq', 'POST', { question: '', answer: 'x' })).status).toBe(422);
+    expect((await api('/api/admin/faq', { method: 'POST' })).status).toBe(401);
+  });
+});

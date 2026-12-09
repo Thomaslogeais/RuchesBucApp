@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { Container } from '@/components/ui/Container';
 import { MembershipForm } from '@/components/sections/contact/MembershipForm';
-import { MEMBERSHIP_STEPS, MEMBERSHIP_FAQ } from '@/data/membership';
+import { MEMBERSHIP_STEPS } from '@/data/membership';
+import { FaqList } from '@/features/faq/FaqList';
 import { useSiteImage } from '@/hooks/useSiteImage';
 
 const SECTIONS = [
@@ -145,22 +146,7 @@ export function NousRejoindre() {
             <h2 id="faq-heading" className="section-title">
               Questions fréquentes
             </h2>
-            <div className="mt-10 divide-y divide-ink/10 border-y border-ink/10">
-              {MEMBERSHIP_FAQ.map((item) => (
-                <details key={item.id} className="group py-5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-lg text-ink">
-                    {item.question}
-                    <span
-                      className="text-honey-600 transition-transform duration-250 group-open:rotate-45"
-                      aria-hidden="true"
-                    >
-                      +
-                    </span>
-                  </summary>
-                  <p className="mt-3 text-sm leading-relaxed text-ink-muted">{item.answer}</p>
-                </details>
-              ))}
-            </div>
+            <FaqList />
           </Container>
         </section>
       </MobileSection>

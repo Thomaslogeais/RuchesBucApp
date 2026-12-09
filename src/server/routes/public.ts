@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
-import { events, galleryAlbums, galleryImages, resources, siteImages } from '../../db/schema';
+import { events, faqItems, galleryAlbums, galleryImages, resources, siteImages } from '../../db/schema';
 import type { AlbumRow, ImageRow, ResourceRow } from '../../db/schema';
 import { getDb } from '../db';
 import { ApiError, parseId } from '../errors';
@@ -182,4 +182,10 @@ publicRoutes.get('/site-images', async (c) => {
       height: image.height,
     })),
   );
+});
+
+/** Questions fréquentes de la page « Nous rejoindre », dans l'ordre choisi par l'administration. */
+publicRoutes.get('/faq', async (c) => {
+  const rows = await getDb(c.env).select().from(faqItems).orderBy(asc(faqItems.position), asc(faqItems.id));
+  return c.json(rows.map((f) => ({ id: f.id, question: f.question, answer: f.answer })));
 });

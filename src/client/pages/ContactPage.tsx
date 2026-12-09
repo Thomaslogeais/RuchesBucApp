@@ -53,10 +53,18 @@ export function ContactPage() {
                   <MapPin size={18} className="mt-0.5 shrink-0 text-honey-600" aria-hidden="true" />
                   <div>
                     <p className="font-medium text-ink">Localisation</p>
-                    <p>
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                        `${ASSOCIATION_INFO.address.city} ${ASSOCIATION_INFO.address.postalCode} ${ASSOCIATION_INFO.address.country}`,
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline hover:text-ink"
+                    >
                       {ASSOCIATION_INFO.address.city} ({ASSOCIATION_INFO.address.postalCode}),{' '}
                       {ASSOCIATION_INFO.address.department}
-                    </p>
+                      <span className="sr-only"> (voir sur Google Maps, nouvel onglet)</span>
+                    </a>
                     <p className="mt-1 text-xs text-ink-soft">
                       Les emplacements précis des ruchers ne sont pas publiés.
                     </p>

@@ -228,3 +228,15 @@ export type AlbumRow = typeof galleryAlbums.$inferSelect;
 export type ImageRow = typeof galleryImages.$inferSelect;
 export type SiteImageRow = typeof siteImages.$inferSelect;
 export type Visibility = (typeof VISIBILITIES)[number];
+
+/** Questions fréquentes de la page « Nous rejoindre », modifiables depuis l'administration. */
+export const faqItems = sqliteTable('faq_items', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  question: text('question').notNull(),
+  answer: text('answer').notNull(),
+  /** Ordre d'affichage (croissant) */
+  position: integer('position').notNull().default(0),
+  ...timestamps,
+});
+
+export type FaqRow = typeof faqItems.$inferSelect;

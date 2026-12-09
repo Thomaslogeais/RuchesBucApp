@@ -13,11 +13,6 @@ export interface MembershipStep {
   description: string;
 }
 
-export interface MembershipFaqItem {
-  id: string;
-  question: string;
-  answer: string;
-}
 
 export const MEMBERSHIP_STEPS: MembershipStep[] = [
   {
@@ -42,32 +37,5 @@ export const MEMBERSHIP_STEPS: MembershipStep[] = [
     title: 'Premiers pas au rucher',
     description:
       'Une fois adhérent, vous suivez les cours théoriques et les séances pratiques de la saison.',
-  },
-];
-
-export const MEMBERSHIP_FAQ: MembershipFaqItem[] = [
-  {
-    id: 'experience',
-    question: 'Faut-il déjà connaître l\u2019apiculture ?',
-    answer:
-      'Non. L\u2019association accueille les néophytes : sa mission première est la formation des débutants.',
-  },
-  {
-    id: 'materiel',
-    question: 'Faut-il acheter son matériel dès l\u2019adhésion ?',
-    answer:
-      'Les adhérents peuvent emprunter du matériel et bénéficient d\u2019achats groupés. Les modalités exactes sont à préciser auprès du bureau.',
-  },
-  {
-    id: 'tarif',
-    question: 'Quel est le montant de la cotisation ?',
-    answer:
-      'Le montant de la cotisation n\u2019est pas publié sur le site officiel. Contactez le bureau pour le connaître.',
-  },
-  {
-    id: 'inscription',
-    question: 'Quand puis-je m\u2019inscrire ?',
-    answer:
-      'La période d\u2019inscription n\u2019est pas précisée publiquement. Écrivez-nous pour connaître les prochaines dates.',
   },
 ];

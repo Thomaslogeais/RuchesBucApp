@@ -3,7 +3,8 @@ import { ASSOCIATION_ACTIVITIES } from '@/data/activities';
 import { APIARY_CALENDAR } from '@/data/apiary-calendar';
 import { MISSIONS, OPERATING_ITEMS, TIMELINE } from '@/data/association-page';
 import { BUREAU_MEMBERS } from '@/data/bureau';
-import { MEMBERSHIP_FAQ, MEMBERSHIP_STEPS } from '@/data/membership';
+import { MEMBERSHIP_STEPS } from '@/data/membership';
+import type { FaqItem } from '@/services/faqService';
 import { PUBLIC_PARTNERS } from '@/data/partners';
 import { RECIPES } from '@/data/recipes';
 import { formatEventWhen } from '@/features/activities/eventUtils';
@@ -128,7 +129,6 @@ export const SITE_ENTRIES: SearchEntry[] = [
   pageByKeywords('Ressources', '/ressources', 'ressources documents livres vidéos liens recettes'),
   pageByKeywords('Galerie', '/galerie', 'galerie photos albums images'),
   pageByKeywords('Nous rejoindre', '/nous-rejoindre', 'nous rejoindre adhérer adhésion inscription devenir membre'),
-  ...MEMBERSHIP_FAQ.map((f) => page(f.question, '/nous-rejoindre#section-questions', f.answer, 'Questions fréquentes')),
   {
     ...page('Adhérer', '/nous-rejoindre#section-demande', join(...MEMBERSHIP_STEPS.map((s) => join(s.title, s.description))), 'Nous rejoindre'),
     keywords: 'adhésion demande',
@@ -146,9 +146,15 @@ export const SITE_ENTRIES: SearchEntry[] = [
   })),
 ];
 
-/** Contenus publics chargés depuis l'API (activités, documents et liens, albums). */
-export function contentEntries(events: AssociationEvent[], resources: Resource[], albums: GalleryAlbum[]): SearchEntry[] {
+/** Contenus publics chargés depuis l'API (activités, documents et liens, albums, questions fréquentes). */
+export function contentEntries(
+  events: AssociationEvent[],
+  resources: Resource[],
+  albums: GalleryAlbum[],
+  faq: FaqItem[] = [],
+): SearchEntry[] {
   return [
+    ...faq.map((f) => page(f.question, '/nous-rejoindre#section-questions', f.answer, 'Questions fréquentes')),
     ...events.map((e) => ({
       group: 'Activités' as const,
       title: e.title,

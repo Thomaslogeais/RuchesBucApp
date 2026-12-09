@@ -11,6 +11,7 @@ import {
   SITE_IMAGE_SLOTS,
   VISIBILITIES,
   events,
+  faqItems,
   galleryAlbums,
   galleryImages,
   memberNews,
@@ -18,7 +19,7 @@ import {
   resources,
   siteImages,
 } from '../../db/schema';
-import type { DayTime, EventRow, NewsRow } from '../../db/schema';
+import type { DayTime, EventRow, FaqRow, NewsRow } from '../../db/schema';
 import { requireCsrf, requireSession } from '../auth';
 import type { ActiveSession } from '../auth';
 import { getDb } from '../db';
@@ -426,6 +427,75 @@ adminRoutes.delete('/news/:id', async (c) => {
   const deleted = await db.delete(memberNews).where(eq(memberNews.id, id)).returning({ id: memberNews.id });
   if (deleted.length === 0) throw new ApiError(404, 'not_found', 'Actualité introuvable.');
   for (const photo of photos) await deletePrivateFile(c.env.FILES, photo.fileName);
+  return c.body(null, 204);
+});
+
+// ── Questions fréquentes (page « Nous rejoindre ») ──
+const faqFields = { question: trimmed(300).min(3), answer: trimmed(3000).min(1) };
+const faqCreateSchema = z.object(faqFields).strict();
+const faqPatchSchema = z.object(faqFields).partial().strict();
+const faqMoveSchema = z.object({ direction: z.enum(['up', 'down']) }).strict();
+
+function faqOut(f: FaqRow) {
+  return { id: f.id, question: f.question, answer: f.answer };
+}
+
+const faqOrder = [asc(faqItems.position), asc(faqItems.id)];
+
+adminRoutes.get('/faq', async (c) => {
+  const rows = await getDb(c.env).select().from(faqItems).orderBy(...faqOrder);
+  return c.json(rows.map(faqOut));
+});
+
+adminRoutes.post('/faq', async (c) => {
+  const input = parseOrThrow(faqCreateSchema, await readJson(c.req.raw));
+  const db = getDb(c.env);
+  const [last] = await db.select({ value: max(faqItems.position) }).from(faqItems);
+  const [created] = await db
+    .insert(faqItems)
+    .values({ ...input, position: (last?.value ?? 0) + 1 })
+    .returning();
+  if (!created) throw new ApiError(500, 'insert_failed', 'La question n’a pas pu être ajoutée.');
+  return c.json(faqOut(created), 201);
+});
+
+adminRoutes.patch('/faq/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const input = parseOrThrow(faqPatchSchema, await readJson(c.req.raw));
+  const [updated] = await getDb(c.env)
+    .update(faqItems)
+    .set({ ...input, updatedAt: nowIso() })
+    .where(eq(faqItems.id, id))
+    .returning();
+  if (!updated) throw new ApiError(404, 'not_found', 'Question introuvable.');
+  return c.json(faqOut(updated));
+});
+
+/** Monte ou descend une question d'un cran (échange avec sa voisine). */
+adminRoutes.post('/faq/:id/move', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const { direction } = parseOrThrow(faqMoveSchema, await readJson(c.req.raw));
+  const db = getDb(c.env);
+  const rows = await db.select().from(faqItems).orderBy(...faqOrder);
+  const index = rows.findIndex((f) => f.id === id);
+  if (index === -1) throw new ApiError(404, 'not_found', 'Question introuvable.');
+  const next = index + (direction === 'up' ? -1 : 1);
+  if (next < 0 || next >= rows.length) return c.body(null, 204);
+  const a = rows[index];
+  const b = rows[next];
+  if (!a || !b) return c.body(null, 204);
+  // Échange des deux positions (uniques : chaque nouvelle question prend la dernière + 1)
+  await db.batch([
+    db.update(faqItems).set({ position: b.position }).where(eq(faqItems.id, a.id)),
+    db.update(faqItems).set({ position: a.position }).where(eq(faqItems.id, b.id)),
+  ]);
+  return c.body(null, 204);
+});
+
+adminRoutes.delete('/faq/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const deleted = await getDb(c.env).delete(faqItems).where(eq(faqItems.id, id)).returning({ id: faqItems.id });
+  if (deleted.length === 0) throw new ApiError(404, 'not_found', 'Question introuvable.');
   return c.body(null, 204);
 });
 

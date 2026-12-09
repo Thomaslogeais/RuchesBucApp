@@ -1,6 +1,7 @@
 import type { SiteImageSlot } from '@/types/siteImages';
 import type { EventCategory as EventCategoryType } from '@/types/events';
 import type { GalleryCategory as GalleryCategoryType } from '@/types/gallery';
+import type { FaqItem } from '@/services/faqService';
 import type { MemberSection } from '@/data/member-sections';
 import type { SiteImageDto } from '@/services/siteImageService';
 import { apiRequest, ApiClientError, API_BASE_URL } from '@/services/api';
@@ -324,4 +325,32 @@ export async function updateEvent(id: number, patch: Partial<AdminEventInput>): 
 
 export async function deleteEvent(id: number): Promise<void> {
   await apiRequest(`/admin/events/${String(id)}`, { method: 'DELETE', headers: { 'X-CSRF-Token': requireCsrf() } });
+}
+
+// ─── Questions fréquentes (page « Nous rejoindre ») ─────────────────────────
+
+export type AdminFaqInput = Omit<FaqItem, 'id'>;
+
+export async function getAdminFaq(): Promise<FaqItem[]> {
+  return apiRequest<FaqItem[]>('/admin/faq');
+}
+
+export async function createFaq(input: AdminFaqInput): Promise<unknown> {
+  return apiRequest('/admin/faq', { method: 'POST', body: input, headers: { 'X-CSRF-Token': requireCsrf() } });
+}
+
+export async function updateFaq(id: number, input: AdminFaqInput): Promise<unknown> {
+  return apiRequest(`/admin/faq/${String(id)}`, { method: 'PATCH', body: input, headers: { 'X-CSRF-Token': requireCsrf() } });
+}
+
+export async function moveFaq(id: number, direction: 'up' | 'down'): Promise<void> {
+  await apiRequest(`/admin/faq/${String(id)}/move`, {
+    method: 'POST',
+    body: { direction },
+    headers: { 'X-CSRF-Token': requireCsrf() },
+  });
+}
+
+export async function deleteFaq(id: number): Promise<void> {
+  await apiRequest(`/admin/faq/${String(id)}`, { method: 'DELETE', headers: { 'X-CSRF-Token': requireCsrf() } });
 }

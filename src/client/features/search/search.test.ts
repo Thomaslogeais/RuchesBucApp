@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SITE_ENTRIES, excerpt, searchEntries, type SearchEntry } from './search';
+import { SITE_ENTRIES, contentEntries, excerpt, searchEntries, type SearchEntry } from './search';
 
 const entries: SearchEntry[] = [
   { group: 'Activités', title: 'Fête de l’Abeille', text: 'Château de Buc', to: '/a' },
@@ -35,7 +35,9 @@ describe('searchEntries', () => {
   });
 
   it('trouve les questions fréquentes et les parties des pages', () => {
-    expect(searchEntries(SITE_ENTRIES, 'cotisation').some((e) => e.to === '/nous-rejoindre#section-questions')).toBe(true);
+    const faq = [{ id: 1, question: 'Quel est le montant de la cotisation ?', answer: 'Contactez le bureau.' }];
+    const all = [...SITE_ENTRIES, ...contentEntries([], [], [], faq)];
+    expect(searchEntries(all, 'cotisation').some((e) => e.to === '/nous-rejoindre#section-questions')).toBe(true);
     expect(searchEntries(SITE_ENTRIES, 'bureau').some((e) => e.to === '/association#section-bureau')).toBe(true);
   });
 });
