@@ -86,7 +86,16 @@ export function Footer() {
             </h3>
             <ul className="space-y-2 text-sm text-cream-100/90">
               {PUBLIC_PARTNERS.map((partner) => (
-                <li key={partner.id}>{partner.name}</li>
+                <li key={partner.id}>
+                  {partner.url ? (
+                    <a href={partner.url} target="_blank" rel="noopener noreferrer" className="hover:text-honey-300 hover:underline">
+                      {partner.name}
+                      <span className="sr-only"> (nouvel onglet)</span>
+                    </a>
+                  ) : (
+                    partner.name
+                  )}
+                </li>
               ))}
             </ul>
           </div>

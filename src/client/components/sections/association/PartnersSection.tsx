@@ -18,7 +18,21 @@ export function PartnersSection() {
         <ul className="mt-12 grid grid-cols-1 gap-px overflow-hidden rounded-xl2 border border-ink/10 bg-ink/10 sm:grid-cols-2">
           {PUBLIC_PARTNERS.map((partner) => (
             <li key={partner.id} className="flex flex-col gap-1 bg-white p-6">
-              <p className="font-display text-lg text-ink">{partner.name}</p>
+              <p className="font-display text-lg text-ink">
+                {partner.url ? (
+                  <a
+                    href={partner.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline decoration-honey-400 underline-offset-4 hover:text-forest-700"
+                  >
+                    {partner.name}
+                    <span className="sr-only"> (site du partenaire, nouvel onglet)</span>
+                  </a>
+                ) : (
+                  partner.name
+                )}
+              </p>
               <p className="text-sm text-ink-muted">{partner.role}</p>
             </li>
           ))}
