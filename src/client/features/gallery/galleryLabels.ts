@@ -1,11 +1,4 @@
-import type { GalleryCategory } from '@/types/gallery';
+import { CATEGORY_LABELS } from '@/data/categories';
 
-/** Libellés français des catégories de galerie (partagés entre composants) */
-export const GALLERY_CATEGORY_LABELS: Record<GalleryCategory, string> = {
-  rucher: 'Vie du rucher',
-  formation: 'Formations',
-  atelier: 'Ateliers',
-  recolte: 'Récoltes',
-  evenement: 'Événements',
-  chantier: 'Chantiers',
-};
+/** Libellés des types d'album : liste commune aux activités et à la galerie */
+export const GALLERY_CATEGORY_LABELS = CATEGORY_LABELS;

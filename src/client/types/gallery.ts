@@ -1,6 +1,8 @@
+import type { Category } from './category';
 // ─── Types de la galerie photographique ───────────────────────────────────────
 
-export type GalleryCategory = 'rucher' | 'formation' | 'atelier' | 'recolte' | 'evenement' | 'chantier';
+/** Type d'un album : même liste que les activités */
+export type GalleryCategory = Category;
 
 /**
  * Statut d'une photo :

@@ -1,20 +1,11 @@
+import type { Category } from './category';
+
 // ─── Types des événements et du calendrier apicole ───────────────────────────
 // Dates au format ISO 8601 (YYYY-MM-DD ou YYYY-MM-DDTHH:mm).
 // Les événements PRIVÉS ne doivent jamais figurer dans les fichiers publics du frontend.
 
-/** Catégorie d'un événement public */
-export type EventCategory =
-  | 'formation'
-  | 'visite'
-  | 'recolte'
-  | 'sensibilisation'
-  | 'forum'
-  | 'fete'
-  | 'repas'
-  | 'reunion'
-  | 'extraction'
-  | 'vente'
-  | 'autre';
+/** Catégorie d'un événement public : même liste que les albums photo */
+export type EventCategory = Category;
 
 /**
  * Visibilité d'un événement.

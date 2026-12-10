@@ -12,9 +12,8 @@ import {
   type CategoryFilter,
 } from '@/features/gallery/galleryUtils';
 import { GALLERY_CATEGORY_LABELS } from '@/features/gallery/galleryLabels';
+import { CATEGORY_OPTIONS } from '@/data/categories';
 import { AlbumGrid } from './AlbumGrid';
-
-const CATEGORY_OPTIONS: CategoryFilter[] = ['all', 'rucher', 'formation', 'atelier', 'recolte', 'evenement', 'chantier'];
 
 /** Liste des albums avec filtres par catégorie et par saison, tri le plus récent d'abord. */
 export function AlbumsExplorer() {
@@ -23,6 +22,11 @@ export function AlbumsExplorer() {
   const [season, setSeason] = useState<string>('');
 
   const seasons = useMemo(() => getAvailableSeasons(albums), [albums]);
+  // Filtres : seulement les types présents, par ordre alphabétique
+  const filters = useMemo<CategoryFilter[]>(
+    () => ['all', ...CATEGORY_OPTIONS.filter((c) => albums.some((a) => a.category === c))],
+    [albums],
+  );
   const visible = useMemo(
     () => sortAlbumsNewestFirst(filterAlbumsBySeason(filterAlbumsByCategory(albums, category), season)),
     [albums, category, season],
@@ -37,7 +41,7 @@ export function AlbumsExplorer() {
 
         <div className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par catégorie">
-            {CATEGORY_OPTIONS.map((value) => {
+            {filters.map((value) => {
               const active = category === value;
               const label = value === 'all' ? 'Toutes' : GALLERY_CATEGORY_LABELS[value];
               return (

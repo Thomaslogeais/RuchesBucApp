@@ -14,22 +14,28 @@ export interface DayTime {
 }
 
 export const VISIBILITIES = ['public', 'members', 'draft'] as const;
-export const EVENT_CATEGORIES = [
-  'formation',
-  'visite',
-  'recolte',
-  'sensibilisation',
-  'forum',
+/** Types communs aux activités et aux albums photo (une seule liste pour les deux) */
+export const CATEGORIES = [
+  'atelier',
+  'autre',
+  'chantier',
+  'evenement',
+  'extraction',
   'fete',
+  'formation',
+  'forum',
+  'recolte',
   'repas',
   'reunion',
-  'extraction',
+  'rucher',
+  'sensibilisation',
   'vente',
-  'autre',
+  'visite',
 ] as const;
+export const EVENT_CATEGORIES = CATEGORIES;
 export const RESOURCE_CATEGORIES = ['guides', 'documentation', 'livres', 'videos', 'liens'] as const;
 export const RESOURCE_TYPES = ['pdf', 'book', 'video', 'external-link'] as const;
-export const GALLERY_CATEGORIES = ['rucher', 'formation', 'atelier', 'recolte', 'evenement', 'chantier'] as const;
+export const GALLERY_CATEGORIES = CATEGORIES;
 export const PHOTO_STATUSES = ['authorized', 'pending'] as const;
 export const SITE_IMAGE_SLOTS = [
   'home-hero',

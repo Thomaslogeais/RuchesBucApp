@@ -13,7 +13,8 @@ import {
   todayIso,
   type CategoryFilter,
 } from '@/features/activities/eventUtils';
-import { CATEGORY_LABELS, FILTER_CATEGORIES } from './categoryLabels';
+import { CATEGORY_LABELS } from './categoryLabels';
+import { CATEGORY_OPTIONS } from '@/data/categories';
 import { EventCard } from './EventCard';
 import { EventWhen } from './EventWhen';
 import { MonthCalendar } from './MonthCalendar';
@@ -29,6 +30,11 @@ export function EventsSection() {
   const [monthKey, setMonthKey] = useState<string>(() => todayIso().slice(0, 7));
 
   const { upcoming, past } = useMemo(() => splitPastAndUpcoming(events, todayIso()), [events]);
+  // Filtres : seulement les types présents, par ordre alphabétique
+  const filters = useMemo<CategoryFilter[]>(
+    () => ['all', ...CATEGORY_OPTIONS.filter((c) => events.some((e) => e.category === c))],
+    [events],
+  );
   const filteredUpcoming = useMemo(() => filterByCategory(upcoming, category), [upcoming, category]);
   const filteredPast = useMemo(
     () => sortChronologically(filterByCategory(past, category)).reverse(),
@@ -42,7 +48,7 @@ export function EventsSection() {
 
         <div className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par catégorie">
-            {FILTER_CATEGORIES.map((value) => {
+            {filters.map((value) => {
               const active = category === value;
               const label = value === 'all' ? 'Toutes' : CATEGORY_LABELS[value];
               return (

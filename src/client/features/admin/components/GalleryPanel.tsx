@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { todayIso } from '@/features/activities/eventUtils';
 import { sortAdminAlbums } from '@/features/gallery/galleryUtils';
 import { ApiClientError, mediaUrl } from '@/services/api';
+import { CATEGORY_LABELS, CATEGORY_OPTIONS } from '@/data/categories';
 import {
   createAlbum,
   deleteAlbum,
@@ -30,15 +31,6 @@ import {
   VISIBILITY_LABELS,
   type RunAction,
 } from './adminUi';
-
-const CATEGORY_LABELS: Record<GalleryCategory, string> = {
-  rucher: 'Rucher',
-  formation: 'Formation',
-  atelier: 'Atelier',
-  recolte: 'Récolte',
-  evenement: 'Événement',
-  chantier: 'Chantier',
-};
 
 const MAX_DESCRIPTION = 500;
 /** Légende : environ deux lignes sous la photo (même limite côté serveur). */
@@ -136,8 +128,8 @@ function AlbumForm({
       </div>
       <Field label="Type">
         <select value={values.category} onChange={(e) => { change({ category: e.target.value as GalleryCategory }); }} className={inputClass}>
-          {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
+          {CATEGORY_OPTIONS.map((value) => (
+            <option key={value} value={value}>{CATEGORY_LABELS[value]}</option>
           ))}
         </select>
       </Field>

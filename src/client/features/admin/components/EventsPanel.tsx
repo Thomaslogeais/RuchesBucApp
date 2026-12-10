@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { CATEGORY_LABELS } from '@/components/sections/activities/categoryLabels';
+import { CATEGORY_LABELS, CATEGORY_OPTIONS } from '@/data/categories';
 import { EventWhen } from '@/components/sections/activities/EventWhen';
 import { addDays, countDays, todayIso } from '@/features/activities/eventUtils';
 import {
@@ -193,8 +193,8 @@ function EventForm({
       </div>
       <Field label="Type">
         <select value={values.category} onChange={(e) => { set('category', e.target.value as EventCategory); }} className={inputClass}>
-          {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
+          {CATEGORY_OPTIONS.map((value) => (
+            <option key={value} value={value}>{CATEGORY_LABELS[value]}</option>
           ))}
         </select>
       </Field>
