@@ -35,7 +35,7 @@
 
   // Valeurs non secrètes. Les secrets (mots de passe, clé Resend) : `wrangler secret put`, et .dev.vars en local.
   "vars": {
-    "CONTACT_RECIPIENT_ADDRESS": "ruchesdebuc@gmail.com",
+    "CONTACT_RECIPIENT_ADDRESS": "bucruches@gmail.com",
     "CONTACT_FROM_ADDRESS": "Les Ruches de Buc <onboarding@resend.dev>"
   }
 }

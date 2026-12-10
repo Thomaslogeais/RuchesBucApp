@@ -18,7 +18,7 @@ export const ASSOCIATION_INFO: AssociationInfo = {
     department: 'Yvelines',
     country: 'France',
   },
-  email: 'ruchesdebuc@gmail.com',
+  email: 'bucruches@gmail.com',
   foundedYear: 2019,
 };
 

@@ -164,8 +164,8 @@ export function NousRejoindre() {
             <p className="mt-4 text-base leading-relaxed text-ink-muted">
               Remplissez ce formulaire. Une demande n&apos;est pas automatiquement acceptée : le
               bureau l&apos;étudie et revient vers vous. Vous pouvez aussi écrire à{' '}
-              <a href="mailto:ruchesdebuc@gmail.com" className="underline hover:text-ink">
-                ruchesdebuc@gmail.com
+              <a href="mailto:bucruches@gmail.com" className="underline hover:text-ink">
+                bucruches@gmail.com
               </a>
               .
             </p>

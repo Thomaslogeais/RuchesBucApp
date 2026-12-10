@@ -16,7 +16,7 @@ export function RecipesSection() {
           eyebrow="En cuisine"
           title="Recettes au miel"
           highlight="miel"
-          description="Des recettes partagées par les adhérents. Vous avez une recette à partager ? Écrivez-nous à ruchesdebuc@gmail.com."
+          description="Des recettes partagées par les adhérents. Vous avez une recette à partager ? Écrivez-nous à bucruches@gmail.com."
         />
         <ul className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2">
           {RECIPES.map((recipe) => (

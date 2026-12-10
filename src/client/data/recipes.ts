@@ -5,7 +5,7 @@ import type { Recipe } from '@/types/content';
  * Source : https://ruchesdebuc.jimdofree.com/ressources-documentaires/recettes/
  * Audit novembre 2026.
  *
- * L'association invite ses membres à envoyer leurs recettes à ruchesdebuc@gmail.com
+ * L'association invite ses membres à envoyer leurs recettes à bucruches@gmail.com
  * pour enrichir cette rubrique.
  */
 export const RECIPES: Recipe[] = [

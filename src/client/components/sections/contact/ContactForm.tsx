@@ -57,7 +57,7 @@ export function ContactForm() {
       setFormState({
         kind: 'error',
         message:
-          'Votre message n\u2019a pas pu être envoyé. Réessayez plus tard, ou écrivez directement à ruchesdebuc@gmail.com.',
+          'Votre message n\u2019a pas pu être envoyé. Réessayez plus tard, ou écrivez directement à bucruches@gmail.com.',
       });
     } finally {
       submittingRef.current = false;
@@ -127,7 +127,7 @@ export function ContactForm() {
         </label>
         <p id="consent-info" className="text-xs text-ink-soft">
           Données utilisées uniquement pour répondre à votre message. Pour leur suppression, écrivez à
-          ruchesdebuc@gmail.com. Voir la{' '}
+          bucruches@gmail.com. Voir la{' '}
           <a href="/politique-de-confidentialite" className="underline hover:text-ink">
             politique de confidentialité
           </a>

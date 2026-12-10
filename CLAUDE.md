@@ -59,7 +59,7 @@ Source officielle de l'ancien site : https://ruchesdebuc.jimdofree.com/
 
 | Champ | Valeur |
 |---|---|
-| E-mail | ruchesdebuc@gmail.com |
+| E-mail | bucruches@gmail.com (corrigée par Thomas en décembre 2026 ; l’ancien site affichait ruchesdebuc@gmail.com) |
 | N° NAPI | A5068320 |
 | Localisation | Buc, 78530, Yvelines, France |
 | Affiliations | SIARP, GDSAIF |

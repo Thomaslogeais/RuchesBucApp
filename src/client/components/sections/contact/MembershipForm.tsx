@@ -57,7 +57,7 @@ export function MembershipForm() {
       setFormState({
         kind: 'error',
         message:
-          'Votre demande n\u2019a pas pu être envoyée. Réessayez plus tard, ou écrivez directement à ruchesdebuc@gmail.com.',
+          'Votre demande n\u2019a pas pu être envoyée. Réessayez plus tard, ou écrivez directement à bucruches@gmail.com.',
       });
     } finally {
       submittingRef.current = false;
