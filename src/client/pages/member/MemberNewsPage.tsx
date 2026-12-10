@@ -16,14 +16,14 @@ export function MemberNewsPage() {
       {error && <ErrorState description={error} onRetry={retry} />}
       {!loading && !error && news.length === 0 && <EmptyState title="Aucune actualité pour le moment" />}
       {news.length > 0 && (
-        <ul className="max-w-3xl space-y-4">
+        <ul className="mx-auto max-w-5xl space-y-6">
           {news.map((item) => (
-            <li key={item.id} className="rounded-xl2 border border-ink/10 bg-white p-5">
+            <li key={item.id} className="rounded-xl2 border border-ink/10 bg-white p-6 sm:p-8">
               <p className="text-xs text-ink-soft">{formatDateFr(item.news_date)}</p>
-              <h3 className="mt-1 font-display text-lg text-ink">{item.title}</h3>
+              <h3 className="mt-1 font-display text-xl text-ink">{item.title}</h3>
               {item.body && <p className="mt-2 whitespace-pre-line text-sm text-ink-muted">{item.body}</p>}
               {item.photos.length > 0 && (
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {item.photos.map((photo) => (
                     <a key={photo.id} href={memberNewsPhotoUrl(photo.id)} target="_blank" rel="noopener noreferrer">
                       <img
