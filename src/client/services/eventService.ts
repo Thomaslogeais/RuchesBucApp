@@ -26,9 +26,10 @@ interface PublicEventDto {
   location: string | null;
   category: AssociationEvent['category'];
   image_path: string | null;
+  visibility?: AssociationEvent['visibility'];
 }
 
-/** Convertit le DTO API vers le type frontend. Les événements renvoyés par l'API sont publics. */
+/** Convertit le DTO API vers le type frontend. */
 export function mapEventDto(dto: PublicEventDto): AssociationEvent {
   return {
     id: String(dto.id),
@@ -42,8 +43,14 @@ export function mapEventDto(dto: PublicEventDto): AssociationEvent {
     location: dto.location ?? undefined,
     category: dto.category,
     image: dto.image_path ?? undefined,
-    visibility: 'public',
+    visibility: dto.visibility ?? 'public',
   };
+}
+
+/** Planning commun de l'espace adhérents : activités publiques ET réservées aux adhérents (session requise). */
+export async function getMemberEvents(): Promise<AssociationEvent[]> {
+  const items = await apiRequest<PublicEventDto[]>('/private/member/events');
+  return items.map(mapEventDto);
 }
 
 /** Implémentation HTTP : consomme GET /api/events via le client centralisé. */

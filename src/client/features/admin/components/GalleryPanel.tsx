@@ -379,7 +379,7 @@ function PhotoCard({ photo, run }: { photo: AdminPhoto; run: RunAction }) {
   return (
     <li className="overflow-hidden rounded-xl2 border border-ink/10 bg-cream-50">
       {photo.thumbnail_path ? (
-        <img src={mediaUrl(photo.thumbnail_path)} alt={photo.alt} className="aspect-[4/3] w-full bg-cream-200 object-cover" loading="lazy" />
+        <img src={`/api/admin${mediaUrl(photo.thumbnail_path)}`} alt={photo.alt} className="aspect-[4/3] w-full bg-cream-200 object-cover" loading="lazy" />
       ) : (
         <div className="flex aspect-[4/3] items-center justify-center bg-cream-200 text-xs text-ink-soft">Pas d’image</div>
       )}

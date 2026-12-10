@@ -65,7 +65,7 @@ Source officielle de l'ancien site : https://ruchesdebuc.jimdofree.com/
 | Affiliations | SIARP, GDSAIF |
 | Fondation | Avril 2019 |
 
-Fonctionnalités : pages publiques (accueil, association, activités, ressources, galerie, nous rejoindre, contact, mentions légales, confidentialité), **espace adhérents** (documents réservés), **administration** (activités, documents PDF, galerie photos, images des pages).
+Fonctionnalités : pages publiques (accueil avec les 3 dernières actualités publiques, association, activités, ressources, galerie, nous rejoindre, contact, mentions légales, confidentialité), **espace adhérents** en 4 pages (Activités : planning commun public + adhérents, page d’arrivée ; Actualités, Ressources et Galerie : contenu réservé aux adhérents seulement), **administration** (activités, actualités, documents et liens, galerie photos, images des pages, questions fréquentes ; chaque contenu est Public, Adhérents ou Brouillon).
 
 ## Exceptions à la stack commune (décidées avec moi)
 

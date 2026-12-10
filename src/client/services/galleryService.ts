@@ -44,11 +44,14 @@ interface PublicAlbumDetailDto extends PublicAlbumSummaryDto {
 
 const PLACEHOLDER = '/images/gallery/placeholder-photo.svg';
 
-function mapPhotoDto(dto: PublicPhotoDto): GalleryPhoto {
+/** Adresse d'une image : /media pour le public ; via l'API (session vérifiée) dans l'espace adhérents */
+type MediaUrl = (path: string) => string;
+
+function mapPhotoDto(dto: PublicPhotoDto, media: MediaUrl = mediaUrl): GalleryPhoto {
   return {
     id: String(dto.id),
-    src: dto.src_path ? mediaUrl(dto.src_path) : undefined,
-    thumbnail: dto.thumbnail_path ? mediaUrl(dto.thumbnail_path) : PLACEHOLDER,
+    src: dto.src_path ? media(dto.src_path) : undefined,
+    thumbnail: dto.thumbnail_path ? media(dto.thumbnail_path) : PLACEHOLDER,
     alt: dto.alt,
     caption: dto.caption ?? undefined,
     width: dto.width,
@@ -57,10 +60,10 @@ function mapPhotoDto(dto: PublicPhotoDto): GalleryPhoto {
   };
 }
 
-function coverPhoto(dto: PublicAlbumSummaryDto): GalleryPhoto {
+function coverPhoto(dto: PublicAlbumSummaryDto, media: MediaUrl): GalleryPhoto {
   return {
     id: `${String(dto.id)}-cover`,
-    thumbnail: dto.cover_thumbnail_path ? mediaUrl(dto.cover_thumbnail_path) : PLACEHOLDER,
+    thumbnail: dto.cover_thumbnail_path ? media(dto.cover_thumbnail_path) : PLACEHOLDER,
     alt: dto.cover_thumbnail_path ? dto.title : `Photo en attente : ${dto.title}`,
     width: 4,
     height: 3,
@@ -68,7 +71,7 @@ function coverPhoto(dto: PublicAlbumSummaryDto): GalleryPhoto {
   };
 }
 
-function mapSummaryDto(dto: PublicAlbumSummaryDto): GalleryAlbum {
+function mapSummaryDto(dto: PublicAlbumSummaryDto, media: MediaUrl = mediaUrl): GalleryAlbum {
   return {
     id: String(dto.id),
     title: dto.title,
@@ -76,7 +79,7 @@ function mapSummaryDto(dto: PublicAlbumSummaryDto): GalleryAlbum {
     date: dto.album_date ?? undefined,
     season: dto.season ?? undefined,
     category: dto.category,
-    coverImage: coverPhoto(dto),
+    coverImage: coverPhoto(dto, media),
     images: [],
     photoCount: dto.photo_count,
     source: 'API',
@@ -95,26 +98,34 @@ export async function getRandomPhotos(): Promise<PreviewPhoto[]> {
   return apiRequest<PreviewPhoto[]>('/gallery-preview');
 }
 
-/** Implémentation HTTP : consomme GET /api/albums et GET /api/albums/{id}. */
-export const apiGalleryService: GalleryService = {
-  async getAlbums() {
-    const items = await apiRequest<PublicAlbumSummaryDto[]>('/albums');
-    return items.map(mapSummaryDto);
-  },
-  async getAlbum(id) {
-    try {
-      const dto = await apiRequest<PublicAlbumDetailDto>(`/albums/${encodeURIComponent(id)}`);
-      return {
-        ...mapSummaryDto(dto),
-        images: dto.images.map(mapPhotoDto),
-      };
+/** Service HTTP : albums sous `base` (/albums ou /private/member/albums), images servies par `media`. */
+function httpGalleryService(base: string, media: MediaUrl): GalleryService {
+  return {
+    async getAlbums() {
+      const items = await apiRequest<PublicAlbumSummaryDto[]>(base);
+      return items.map((dto) => mapSummaryDto(dto, media));
+    },
+    async getAlbum(id) {
+      try {
+        const dto = await apiRequest<PublicAlbumDetailDto>(`${base}/${encodeURIComponent(id)}`);
+        return {
+          ...mapSummaryDto(dto, media),
+          images: dto.images.map((photo) => mapPhotoDto(photo, media)),
+        };
     } catch (error) {
-      // Album inexistant ou non public : ce n'est pas une panne
-      if (error instanceof ApiClientError && error.status === 404) return null;
-      throw error;
-    }
-  },
-};
+        // Album inexistant ou non visible : ce n'est pas une panne
+        if (error instanceof ApiClientError && error.status === 404) return null;
+        throw error;
+      }
+    },
+  };
+}
+
+/** Galerie publique : GET /api/albums et GET /api/albums/{id}. */
+export const apiGalleryService: GalleryService = httpGalleryService('/albums', mediaUrl);
+
+/** Albums réservés aux adhérents : photos servies par l'API, uniquement avec la session adhérent. */
+export const memberGalleryService: GalleryService = httpGalleryService('/private/member/albums', (path) => `/api/private/member${path}`);
 
 /**
  * Implémentation locale : lit les données statiques vérifiées (albums en attente de photos).

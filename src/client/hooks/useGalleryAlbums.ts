@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { GalleryAlbum } from '@/types/gallery';
-import { galleryService } from '@/services/galleryService';
+import { galleryService, type GalleryService } from '@/services/galleryService';
 
 interface UseGalleryAlbumsResult {
   albums: GalleryAlbum[];
@@ -9,14 +9,14 @@ interface UseGalleryAlbumsResult {
 }
 
 /** Charge les albums via le service de galerie, avec états chargement / erreur. */
-export function useGalleryAlbums(): UseGalleryAlbumsResult {
+export function useGalleryAlbums(service: GalleryService = galleryService): UseGalleryAlbumsResult {
   const [albums, setAlbums] = useState<GalleryAlbum[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    galleryService
+    service
       .getAlbums()
       .then((data: GalleryAlbum[]) => {
         if (!cancelled) {
@@ -33,7 +33,7 @@ export function useGalleryAlbums(): UseGalleryAlbumsResult {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [service]);
 
   return { albums, isLoading, error };
 }

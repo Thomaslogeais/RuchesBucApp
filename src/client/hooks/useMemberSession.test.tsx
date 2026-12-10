@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AdherentsPage } from '@/pages/AdherentsPage';
-import { MemberSpacePage } from '@/pages/MemberSpacePage';
+import { MemberSpaceLayout } from '@/pages/member/MemberSpaceLayout';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -31,7 +31,7 @@ it('une requête annulée n’est pas prise pour une déconnexion (pas de boucle
       <MemoryRouter initialEntries={['/adherents']}>
         <Routes>
           <Route path="/adherents" element={<AdherentsPage />} />
-          <Route path="/adherents/espace" element={<MemberSpacePage />} />
+          <Route path="/adherents/espace" element={<MemberSpaceLayout />} />
         </Routes>
       </MemoryRouter>
     </StrictMode>,

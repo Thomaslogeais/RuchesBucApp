@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ImageIcon } from 'lucide-react';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useGalleryAlbum } from '@/hooks/useGalleryAlbum';
+import type { GalleryService } from '@/services/galleryService';
 import { Container } from '@/components/ui/Container';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -12,10 +13,17 @@ import { Lightbox } from '@/components/ui/Lightbox';
 import { GALLERY_CATEGORY_LABELS } from '@/features/gallery/galleryLabels';
 import { formatDateFr, formatMonthFr } from '@/features/activities/eventUtils';
 
-/** Page d'un album : grille des photos publiées et visionneuse. Route : /galerie/:albumId */
-export function GalleryAlbumPage() {
+interface GalleryAlbumPageProps {
+  /** Source des albums : galerie publique par défaut, ou albums réservés aux adhérents */
+  service?: GalleryService;
+  /** Page de retour (liste des albums) */
+  backPath?: string;
+}
+
+/** Page d'un album : grille des photos publiées et visionneuse. Routes : /galerie/:albumId et /adherents/espace/galerie/:albumId */
+export function GalleryAlbumPage({ service, backPath = '/galerie' }: GalleryAlbumPageProps = {}) {
   const { albumId = '' } = useParams<{ albumId: string }>();
-  const { album, isLoading, error, reload } = useGalleryAlbum(albumId);
+  const { album, isLoading, error, reload } = useGalleryAlbum(albumId, service);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   usePageMeta({
@@ -38,7 +46,7 @@ export function GalleryAlbumPage() {
           title="Album introuvable"
           description="Cet album n'existe pas ou a été déplacé."
           action={
-            <Link to="/galerie" className="text-sm font-medium text-honey-700 hover:text-honey-800">
+            <Link to={backPath} className="text-sm font-medium text-honey-700 hover:text-honey-800">
               Retour à la galerie
             </Link>
           }
@@ -54,7 +62,7 @@ export function GalleryAlbumPage() {
     <article className="bg-cream-100 py-14 sm:py-20">
       <Container>
         <Link
-          to="/galerie"
+          to={backPath}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink"
         >
           <ArrowLeft size={14} aria-hidden="true" />

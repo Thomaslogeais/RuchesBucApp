@@ -3,6 +3,8 @@ import type { AssociationEvent } from '@/types/events';
 import { ApiClientError } from '@/services/api';
 import { eventService } from '@/services/eventService';
 
+const PUBLIC_EVENTS = () => eventService.getPublicEvents();
+
 interface UseAssociationEventsResult {
   events: AssociationEvent[];
   isLoading: boolean;
@@ -13,7 +15,10 @@ interface UseAssociationEventsResult {
  * Charge les événements publics via le service d'événements.
  * Gère les états chargement / erreur / succès pour l'UI.
  */
-export function useAssociationEvents(): UseAssociationEventsResult {
+export function useAssociationEvents(
+  /** Source des activités : publiques par défaut (fonction stable, définie hors du composant) */
+  load: () => Promise<AssociationEvent[]> = PUBLIC_EVENTS,
+): UseAssociationEventsResult {
   const [events, setEvents] = useState<AssociationEvent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -21,8 +26,7 @@ export function useAssociationEvents(): UseAssociationEventsResult {
   useEffect(() => {
     let cancelled = false;
 
-    eventService
-      .getPublicEvents()
+    load()
       .then((data) => {
         if (!cancelled) {
           setEvents(data);
@@ -44,7 +48,7 @@ export function useAssociationEvents(): UseAssociationEventsResult {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [load]);
 
   return { events, isLoading, error };
 }

@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { useAssociationEvents } from '@/hooks/useAssociationEvents';
+import type { AssociationEvent } from '@/types/events';
 import {
   filterByCategory,
   sortChronologically,
@@ -23,8 +24,8 @@ import { MonthCalendar } from './MonthCalendar';
  * Prochains rendez-vous : filtres par catégorie, vue liste ou calendrier mensuel,
  * tri chronologique, état vide et archives des événements passés.
  */
-export function EventsSection() {
-  const { events, isLoading, error } = useAssociationEvents();
+export function EventsSection({ load }: { load?: () => Promise<AssociationEvent[]> } = {}) {
+  const { events, isLoading, error } = useAssociationEvents(load);
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [view, setView] = useState<'list' | 'calendar'>('list');
   const [monthKey, setMonthKey] = useState<string>(() => todayIso().slice(0, 7));

@@ -248,6 +248,7 @@ export interface AdminNews {
   body: string;
   /** Jour au format AAAA-MM-JJ */
   news_date: string;
+  visibility: Visibility;
   photos: { id: number; alt: string }[];
 }
 

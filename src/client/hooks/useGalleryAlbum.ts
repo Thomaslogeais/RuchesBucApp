@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { GalleryAlbum } from '@/types/gallery';
-import { galleryService } from '@/services/galleryService';
+import { galleryService, type GalleryService } from '@/services/galleryService';
 
 interface UseGalleryAlbumResult {
   /** null : album inexistant ou non public */
@@ -11,7 +11,7 @@ interface UseGalleryAlbumResult {
 }
 
 /** Charge un album et ses photos publiées. */
-export function useGalleryAlbum(id: string): UseGalleryAlbumResult {
+export function useGalleryAlbum(id: string, service: GalleryService = galleryService): UseGalleryAlbumResult {
   const [album, setAlbum] = useState<GalleryAlbum | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +22,7 @@ export function useGalleryAlbum(id: string): UseGalleryAlbumResult {
     setAlbum(null);
     setIsLoading(true);
     setError(null);
-    galleryService
+    service
       .getAlbum(id)
       .then((data) => {
         if (!cancelled) {
@@ -39,7 +39,7 @@ export function useGalleryAlbum(id: string): UseGalleryAlbumResult {
     return () => {
       cancelled = true;
     };
-  }, [id, attempt]);
+  }, [id, attempt, service]);
 
   const reload = useCallback(() => {
     setAttempt((value) => value + 1);

@@ -14,10 +14,12 @@ function formatAlbumDate(date: string): string {
 
 interface AlbumGridProps {
   albums: GalleryAlbum[];
+  /** Adresse de la page d'un album (galerie publique ou espace adhérents) */
+  basePath?: string;
 }
 
 /** Grille d'albums : vignette de couverture (placeholder explicite si non autorisée) + métadonnées */
-export function AlbumGrid({ albums }: AlbumGridProps) {
+export function AlbumGrid({ albums, basePath = '/galerie' }: AlbumGridProps) {
   return (
     <ul className="grid grid-cols-2 gap-x-3 gap-y-3 sm:gap-x-8 sm:gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
       {albums.map((album) => {
@@ -25,7 +27,7 @@ export function AlbumGrid({ albums }: AlbumGridProps) {
         const isPending = album.coverImage.status === 'pending';
         return (
           <li key={album.id}>
-            <Link to={`/galerie/${album.id}`} className="group block">
+            <Link to={`${basePath}/${album.id}`} className="group block">
               <Card className="h-full overflow-hidden p-0 max-sm:!p-0 border-ink/10 shadow-none">
                 <div className="relative aspect-[4/3] overflow-hidden bg-cream-200">
                   <img

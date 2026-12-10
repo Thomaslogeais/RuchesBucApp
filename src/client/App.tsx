@@ -1,4 +1,4 @@
-import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 
 // Layout
 import { MainLayout } from '@/components/layout/MainLayout';
@@ -15,7 +15,12 @@ import { NousRejoindre } from '@/pages/NousRejoindre';
 import { ContactPage } from '@/pages/ContactPage';
 import { SearchPage } from '@/pages/SearchPage';
 import { AdherentsPage } from '@/pages/AdherentsPage';
-import { MemberSpacePage } from '@/pages/MemberSpacePage';
+import { MemberSpaceLayout } from '@/pages/member/MemberSpaceLayout';
+import { MemberActivitiesPage } from '@/pages/member/MemberActivitiesPage';
+import { MemberNewsPage } from '@/pages/member/MemberNewsPage';
+import { MemberResourcesPage } from '@/pages/member/MemberResourcesPage';
+import { MemberGalleryPage, MEMBER_GALLERY_PATH } from '@/pages/member/MemberGalleryPage';
+import { memberGalleryService } from '@/services/galleryService';
 import { MentionsLegalesPage } from '@/pages/MentionsLegalesPage';
 import { PolitiqueConfidentialitePage } from '@/pages/PolitiqueConfidentialitePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
@@ -44,7 +49,22 @@ const router = createBrowserRouter([
       { path: 'contact', element: <ContactPage /> },
       { path: 'recherche', element: <SearchPage /> },
       { path: 'adherents', element: <AdherentsPage /> },
-      { path: 'adherents/espace', element: <MemberSpacePage /> },
+      {
+        path: 'adherents/espace',
+        element: <MemberSpaceLayout />,
+        children: [
+          // Page d'arrivée : le planning
+          { index: true, element: <Navigate to="activites" replace /> },
+          { path: 'activites', element: <MemberActivitiesPage /> },
+          { path: 'actualites', element: <MemberNewsPage /> },
+          { path: 'ressources', element: <MemberResourcesPage /> },
+          { path: 'galerie', element: <MemberGalleryPage /> },
+          {
+            path: 'galerie/:albumId',
+            element: <GalleryAlbumPage service={memberGalleryService} backPath={MEMBER_GALLERY_PATH} />,
+          },
+        ],
+      },
       { path: 'mentions-legales', element: <MentionsLegalesPage /> },
       { path: 'politique-de-confidentialite', element: <PolitiqueConfidentialitePage /> },
       // Page de démonstration du design system — uniquement montée en développement

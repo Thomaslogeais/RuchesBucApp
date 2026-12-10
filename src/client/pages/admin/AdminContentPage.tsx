@@ -30,7 +30,7 @@ type Tab = 'events' | 'news' | 'documents' | 'gallery' | 'site' | 'faq';
 
 const TABS: { id: Tab; label: string; icon: typeof FileText }[] = [
   { id: 'events', label: 'Activités', icon: CalendarDays },
-  { id: 'news', label: 'Actualités adhérents', icon: Newspaper },
+  { id: 'news', label: 'Actualités', icon: Newspaper },
   { id: 'documents', label: 'Documents et liens', icon: FileText },
   { id: 'gallery', label: 'Galerie photos', icon: Images },
   { id: 'site', label: 'Images des pages', icon: LayoutTemplate },

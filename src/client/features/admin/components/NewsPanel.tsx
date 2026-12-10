@@ -9,9 +9,22 @@ import {
   type AdminNews,
   type AdminNewsInput,
 } from '@/services/adminService';
-import { dangerButtonClass, Field, FilePickButton, IMAGE_ACCEPT, inputClass, linkButtonClass, Panel, primaryButtonClass, type RunAction } from './adminUi';
+import type { Visibility } from '@/services/adminService';
+import {
+  dangerButtonClass,
+  Field,
+  FilePickButton,
+  IMAGE_ACCEPT,
+  inputClass,
+  linkButtonClass,
+  Panel,
+  primaryButtonClass,
+  StatusBadge,
+  VISIBILITY_LABELS,
+  type RunAction,
+} from './adminUi';
 
-/** Actualités internes : visibles uniquement dans l'espace adhérents. */
+/** Actualités : publiques (les 3 dernières sur l'accueil), réservées aux adhérents, ou brouillon. */
 export function NewsPanel({ news, run }: { news: AdminNews[]; run: RunAction }) {
   const [editing, setEditing] = useState<AdminNews | null>(null);
   const [formKey, setFormKey] = useState(0);
@@ -25,7 +38,7 @@ export function NewsPanel({ news, run }: { news: AdminNews[]; run: RunAction }) 
     <div className="space-y-6">
       <Panel
         title={editing ? `Modifier « ${editing.title} »` : 'Ajouter une actualité'}
-        description="Les actualités sont visibles uniquement dans l’espace adhérents, dès l’enregistrement."
+        description="Publique : les 3 dernières s’affichent sur l’accueil du site. Adhérents : visibles dans l’espace adhérents."
       >
         <NewsForm
           key={`${String(editing?.id ?? 'new')}-${String(formKey)}`}
@@ -49,7 +62,10 @@ export function NewsPanel({ news, run }: { news: AdminNews[]; run: RunAction }) 
               <li key={item.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 py-4">
                 <div className="min-w-[12rem] flex-1">
                   <p className="font-medium text-ink">{item.title}</p>
-                  <p className="text-sm text-ink-soft">{formatDateFr(item.news_date)}</p>
+                  <p className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+                    {formatDateFr(item.news_date)}
+                    <StatusBadge tone={item.visibility === 'public' ? 'ok' : 'wait'}>{VISIBILITY_LABELS[item.visibility]}</StatusBadge>
+                  </p>
                   {item.photos.map((photo) => (
                     <p key={photo.id} className="mt-1 flex flex-wrap gap-x-3 text-sm text-ink-muted">
                       Photo : {photo.alt}
@@ -69,7 +85,7 @@ export function NewsPanel({ news, run }: { news: AdminNews[]; run: RunAction }) 
                   label="Ajouter une photo"
                   accept={IMAGE_ACCEPT}
                   onPick={(file) => {
-                    const alt = window.prompt('Que montre la photo ? (accord des personnes visibles nécessaire)')?.trim();
+                    const alt = window.prompt('Que montre la photo ? (accord écrit des personnes reconnaissables nécessaire)')?.trim();
                     if (alt && alt.length >= 3) void run(() => addNewsPhoto(item.id, file, alt), 'Photo ajoutée.');
                   }}
                 />
@@ -117,13 +133,14 @@ function NewsForm({
   const [title, setTitle] = useState(initial?.title ?? '');
   const [body, setBody] = useState(initial?.body ?? '');
   const [newsDate, setNewsDate] = useState(initial?.news_date ?? todayIso());
+  const [visibility, setVisibility] = useState<Visibility>(initial?.visibility ?? 'members');
   const [sending, setSending] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (sending) return;
     setSending(true);
-    await onSubmit({ title: title.trim(), body: body.trim(), news_date: newsDate });
+    await onSubmit({ title: title.trim(), body: body.trim(), news_date: newsDate, visibility });
     setSending(false);
   };
 
@@ -141,6 +158,13 @@ function NewsForm({
       </div>
       <Field label="Date">
         <input required type="date" value={newsDate} onChange={(e) => { setNewsDate(e.target.value); }} className={inputClass} />
+      </Field>
+      <Field label="Qui peut la voir ?">
+        <select value={visibility} onChange={(e) => { setVisibility(e.target.value as Visibility); }} className={inputClass}>
+          {Object.entries(VISIBILITY_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
       </Field>
       <div className="sm:col-span-3">
         <Field label="Texte">

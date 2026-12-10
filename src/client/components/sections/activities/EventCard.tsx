@@ -21,6 +21,7 @@ export function EventCard({ event }: EventCardProps) {
         <div className="flex flex-wrap items-center gap-2">
           <h4 className="font-display text-lg text-ink">{event.title}</h4>
           <Badge variant="honey">{CATEGORY_LABELS[event.category]}</Badge>
+          {event.visibility === 'members' && <Badge variant="forest">Adhérents</Badge>}
         </div>
         {event.description && <p className="mt-1 text-sm text-ink-muted">{event.description}</p>}
         {event.location && (
