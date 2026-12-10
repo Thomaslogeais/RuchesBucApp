@@ -21,6 +21,7 @@ import {
 } from '../../db/schema';
 import type { DayTime, EventRow, FaqRow, NewsRow } from '../../db/schema';
 import { requireCsrf, requireSession } from '../auth';
+import { serveGalleryPhoto } from './media';
 import type { ActiveSession } from '../auth';
 import { getDb } from '../db';
 import { ApiError, parseId, parseOrThrow } from '../errors';
@@ -376,12 +377,14 @@ adminRoutes.delete('/resources/:id', async (c) => {
 
 // ─── Actualités internes (espace adhérents) ─────────────────────────────────
 
-const newsFields = { title: trimmed(200).min(1), body: trimmed(5000), news_date: day };
-const newsCreateSchema = z.object({ ...newsFields, body: newsFields.body.default('') }).strict();
+const newsFields = { title: trimmed(200).min(1), body: trimmed(5000), news_date: day, visibility: z.enum(VISIBILITIES) };
+const newsCreateSchema = z
+  .object({ ...newsFields, body: newsFields.body.default(''), visibility: newsFields.visibility.default('members') })
+  .strict();
 const newsPatchSchema = z.object(newsFields).partial().strict();
 
 function newsOut(n: NewsRow) {
-  return { id: n.id, title: n.title, body: n.body, news_date: n.newsDate };
+  return { id: n.id, title: n.title, body: n.body, news_date: n.newsDate, visibility: n.visibility };
 }
 
 adminRoutes.get('/news', async (c) => {
@@ -649,6 +652,9 @@ adminRoutes.post('/albums/:id/publish', async (c) => {
     .returning({ id: galleryImages.id });
   return c.json({ published: published.length });
 });
+
+/** Aperçu d'une photo dans l'administration, quel que soit l'album (public, adhérents, brouillon). */
+adminRoutes.get('/media/gallery/:name', (c) => serveGalleryPhoto(c.env, c.req.param('name'), () => true, 'private, max-age=3600'));
 
 adminRoutes.patch('/photos/:id', async (c) => {
   const id = parseId(c.req.param('id'));

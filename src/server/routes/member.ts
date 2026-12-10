@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
-import { asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { memberNews, memberNewsImages, resources } from '../../db/schema';
+import { serveGalleryPhoto } from './media';
+import { getAlbum, listAlbums, listEvents, listNews } from './public';
 import { requireSession } from '../auth';
 import type { ActiveSession } from '../auth';
 import { getDb } from '../db';
@@ -18,12 +20,15 @@ memberRoutes.use('*', async (c, next) => {
   c.header('X-Content-Type-Options', 'nosniff');
 });
 
-/** Ressources visibles par les adhérents : publiques ET réservées aux membres. */
+/** Planning commun : activités publiques ET réservées aux adhérents. */
+memberRoutes.get('/member/events', async (c) => c.json(await listEvents(c.env, ['public', 'members'])));
+
+/** Ressources réservées aux adhérents (les ressources publiques sont sur le site public). */
 memberRoutes.get('/member/resources', async (c) => {
   const rows = await getDb(c.env)
     .select()
     .from(resources)
-    .where(inArray(resources.visibility, ['public', 'members']))
+    .where(eq(resources.visibility, 'members'))
     .orderBy(desc(resources.season), asc(resources.id));
   return c.json(
     rows.map((r) => ({
@@ -43,32 +48,26 @@ memberRoutes.get('/member/resources', async (c) => {
   );
 });
 
-/** Actualités internes, de la plus récente à la plus ancienne. */
-memberRoutes.get('/member/news', async (c) => {
-  const db = getDb(c.env);
-  const rows = await db.select().from(memberNews).orderBy(desc(memberNews.newsDate)).limit(50);
-  const photos = await db
-    .select()
-    .from(memberNewsImages)
-    .where(inArray(memberNewsImages.newsId, rows.map((n) => n.id)))
-    .orderBy(asc(memberNewsImages.id));
-  return c.json(
-    rows.map((n) => ({
-      id: n.id,
-      title: n.title,
-      body: n.body,
-      news_date: n.newsDate,
-      photos: photos
-        .filter((p) => p.newsId === n.id)
-        .map((p) => ({ id: p.id, alt: p.alt, width: p.width, height: p.height })),
-    })),
-  );
-});
+/** Actualités réservées aux adhérents, de la plus récente à la plus ancienne. */
+memberRoutes.get('/member/news', async (c) => c.json(await listNews(c.env, 'members', 50)));
+
+/** Albums réservés aux adhérents (les albums publics sont dans la galerie du site). */
+memberRoutes.get('/member/albums', async (c) => c.json(await listAlbums(c.env, 'members')));
+memberRoutes.get('/member/albums/:id', async (c) => c.json(await getAlbum(c.env, parseId(c.req.param('id')), 'members')));
+
+/** Photo d'un album réservé aux adhérents (ou public) : jamais celle d'un brouillon. */
+memberRoutes.get('/member/media/gallery/:name', (c) =>
+  serveGalleryPhoto(c.env, c.req.param('name'), (v) => v !== 'draft', 'private, max-age=3600'),
+);
 
 /** Photo d'une actualité : jamais accessible sans session adhérent. */
 memberRoutes.get('/member/news-photos/:id', async (c) => {
   const id = parseId(c.req.param('id'));
-  const photo = await getDb(c.env).query.memberNewsImages.findFirst({ where: eq(memberNewsImages.id, id) });
+  const [photo] = await getDb(c.env)
+    .select({ fileName: memberNewsImages.fileName })
+    .from(memberNewsImages)
+    .innerJoin(memberNews, eq(memberNewsImages.newsId, memberNews.id))
+    .where(and(eq(memberNewsImages.id, id), inArray(memberNews.visibility, ['public', 'members'])));
   const object = photo && (await c.env.FILES.get(privateKey(photo.fileName)));
   if (!object) throw new ApiError(404, 'not_found', 'Photo introuvable.');
   return new Response(object.body, { headers: { 'Content-Type': 'image/jpeg' } });

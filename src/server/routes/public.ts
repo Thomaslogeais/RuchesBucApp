@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
-import { events, faqItems, galleryAlbums, galleryImages, resources, siteImages } from '../../db/schema';
-import type { AlbumRow, ImageRow, ResourceRow } from '../../db/schema';
+import { events, faqItems, galleryAlbums, galleryImages, memberNews, memberNewsImages, resources, siteImages } from '../../db/schema';
+import type { AlbumRow, ImageRow, ResourceRow, Visibility } from '../../db/schema';
 import { getDb } from '../db';
 import { ApiError, parseId } from '../errors';
 import { privateKey } from '../storage';
@@ -13,14 +13,14 @@ import { privateKey } from '../storage';
  */
 export const publicRoutes = new Hono<{ Bindings: Env }>();
 
-publicRoutes.get('/events', async (c) => {
-  const rows = await getDb(c.env)
+/** Activités des visibilités demandées (public seul ici ; public + adhérents dans l'espace adhérents). */
+export async function listEvents(env: Env, visibilities: Visibility[]) {
+  const rows = await getDb(env)
     .select()
     .from(events)
-    .where(eq(events.visibility, 'public'))
+    .where(inArray(events.visibility, visibilities))
     .orderBy(asc(events.startDate), asc(events.startTime));
-  return c.json(
-    rows.map((e) => ({
+  return rows.map((e) => ({
       id: e.id,
       title: e.title,
       description: e.description,
@@ -32,9 +32,11 @@ publicRoutes.get('/events', async (c) => {
       location: e.location,
       category: e.category,
       image_path: e.imagePath,
-    })),
-  );
-});
+      visibility: e.visibility,
+  }));
+}
+
+publicRoutes.get('/events', async (c) => c.json(await listEvents(c.env, ['public'])));
 
 function resourceOut(r: ResourceRow) {
   return {
@@ -122,18 +124,21 @@ async function authorizedPhotosByAlbum(env: Env, albumIds: number[]): Promise<Ma
   return byAlbum;
 }
 
-publicRoutes.get('/albums', async (c) => {
-  const albums = await getDb(c.env)
+/** Albums d'une visibilité : 'public' pour la galerie du site, 'members' pour l'espace adhérents. */
+export async function listAlbums(env: Env, visibility: Visibility) {
+  const albums = await getDb(env)
     .select()
     .from(galleryAlbums)
-    .where(eq(galleryAlbums.visibility, 'public'))
+    .where(eq(galleryAlbums.visibility, visibility))
     .orderBy(desc(galleryAlbums.albumDate));
   const photos = await authorizedPhotosByAlbum(
-    c.env,
+    env,
     albums.map((a) => a.id),
   );
-  return c.json(albums.map((album) => albumSummary(album, photos.get(album.id) ?? [])));
-});
+  return albums.map((album) => albumSummary(album, photos.get(album.id) ?? []));
+}
+
+publicRoutes.get('/albums', async (c) => c.json(await listAlbums(c.env, 'public')));
 
 /** Photos publiées tirées au hasard, pour l'aperçu de la page d'accueil. */
 publicRoutes.get('/gallery-preview', async (c) => {
@@ -159,14 +164,61 @@ publicRoutes.get('/gallery-preview', async (c) => {
   return c.json(rows);
 });
 
-publicRoutes.get('/albums/:id', async (c) => {
-  const id = parseId(c.req.param('id'));
-  const album = await getDb(c.env).query.galleryAlbums.findFirst({
-    where: and(eq(galleryAlbums.id, id), eq(galleryAlbums.visibility, 'public')),
+export async function getAlbum(env: Env, id: number, visibility: Visibility) {
+  const album = await getDb(env).query.galleryAlbums.findFirst({
+    where: and(eq(galleryAlbums.id, id), eq(galleryAlbums.visibility, visibility)),
   });
   if (!album) throw new ApiError(404, 'not_found', "Cet album n'existe pas.");
-  const photos = (await authorizedPhotosByAlbum(c.env, [album.id])).get(album.id) ?? [];
-  return c.json({ ...albumSummary(album, photos), images: photos.map(photoOut) });
+  const photos = (await authorizedPhotosByAlbum(env, [album.id])).get(album.id) ?? [];
+  return { ...albumSummary(album, photos), images: photos.map(photoOut) };
+}
+
+publicRoutes.get('/albums/:id', async (c) => c.json(await getAlbum(c.env, parseId(c.req.param('id')), 'public')));
+
+/** Actualités d'une visibilité, de la plus récente à la plus ancienne, avec leurs photos. */
+export async function listNews(env: Env, visibility: Visibility, limit: number) {
+  const db = getDb(env);
+  const rows = await db
+    .select()
+    .from(memberNews)
+    .where(eq(memberNews.visibility, visibility))
+    .orderBy(desc(memberNews.newsDate), desc(memberNews.id))
+    .limit(limit);
+  const photos =
+    rows.length === 0
+      ? []
+      : await db
+          .select()
+          .from(memberNewsImages)
+          .where(inArray(memberNewsImages.newsId, rows.map((n) => n.id)))
+          .orderBy(asc(memberNewsImages.id));
+  return rows.map((n) => ({
+    id: n.id,
+    title: n.title,
+    body: n.body,
+    news_date: n.newsDate,
+    photos: photos
+      .filter((p) => p.newsId === n.id)
+      .map((p) => ({ id: p.id, alt: p.alt, width: p.width, height: p.height })),
+  }));
+}
+
+/** Les 3 dernières actualités publiques (accueil du site). */
+publicRoutes.get('/news', async (c) => c.json(await listNews(c.env, 'public', 3)));
+
+/** Photo d'une actualité publique (les photos d'actualités sont rangées dans la partie privée de R2). */
+publicRoutes.get('/news-photos/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const [photo] = await getDb(c.env)
+    .select({ fileName: memberNewsImages.fileName })
+    .from(memberNewsImages)
+    .innerJoin(memberNews, eq(memberNewsImages.newsId, memberNews.id))
+    .where(and(eq(memberNewsImages.id, id), eq(memberNews.visibility, 'public')));
+  const object = photo && (await c.env.FILES.get(privateKey(photo.fileName)));
+  if (!object) throw new ApiError(404, 'not_found', 'Photo introuvable.');
+  return new Response(object.body, {
+    headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' },
+  });
 });
 
 /** Images choisies par l'administration. Un emplacement absent garde son image par défaut. */

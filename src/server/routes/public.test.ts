@@ -100,6 +100,13 @@ describe('médias', () => {
   it('sert une image publiée depuis R2 avec un cache long', async () => {
     const name = mediaName('a');
     await env.FILES.put(`public/gallery/${name}`, 'jpeg');
+    const [album] = await getDb(env)
+      .insert(galleryAlbums)
+      .values({ title: 'Rucher', category: 'rucher', visibility: 'public' })
+      .returning();
+    await getDb(env)
+      .insert(galleryImages)
+      .values({ albumId: album?.id ?? 0, alt: 'Ruche', srcPath: `/media/gallery/${name}`, width: 10, height: 10 });
     const response = await api(`/media/gallery/${name}`);
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('image/jpeg');

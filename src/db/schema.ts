@@ -152,7 +152,12 @@ export const galleryImages = sqliteTable(
     status: text('status', { enum: PHOTO_STATUSES }).notNull().default('pending'),
     ...timestamps,
   },
-  (table) => [index('gallery_images_album_idx').on(table.albumId, table.position)],
+  (table) => [
+    index('gallery_images_album_idx').on(table.albumId, table.position),
+    // Le service des images (/media/gallery) retrouve l'album d'une photo par son chemin
+    index('gallery_images_src_idx').on(table.srcPath),
+    index('gallery_images_thumbnail_idx').on(table.thumbnailPath),
+  ],
 );
 
 export const siteImages = sqliteTable('site_images', {
@@ -197,7 +202,7 @@ export const rateLimits = sqliteTable('rate_limits', {
   count: integer('count').notNull().default(0),
 });
 
-/** Actualités internes, visibles uniquement dans l'espace adhérents. */
+/** Actualités : publiques (accueil du site), réservées aux adhérents, ou brouillon. */
 export const memberNews = sqliteTable(
   'member_news',
   {
@@ -205,9 +210,11 @@ export const memberNews = sqliteTable(
     title: text('title').notNull(),
     body: text('body').notNull().default(''),
     newsDate: text('news_date').notNull(),
+    // Les actualités créées avant ce choix étaient réservées aux adhérents
+    visibility: text('visibility', { enum: VISIBILITIES }).notNull().default('members'),
     ...timestamps,
   },
-  (table) => [index('member_news_date_idx').on(table.newsDate)],
+  (table) => [index('member_news_visibility_date_idx').on(table.visibility, table.newsDate)],
 );
 
 /** Photos d'une actualité : privées, servies uniquement aux adhérents connectés. */

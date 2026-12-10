@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { galleryAlbums, galleryImages, resources, siteImages } from '../../db/schema';
+import { galleryAlbums, galleryImages, memberNewsImages, resources, siteImages } from '../../db/schema';
 import { getDb } from '../db';
 import { api, json, resetState } from '../test/helpers';
 import { eq } from 'drizzle-orm';
@@ -400,7 +400,7 @@ describe('espace adhérents géré depuis l’administration', () => {
     expect(await getDb(env).select().from(resources)).toHaveLength(1);
   });
 
-  it('les actualités sont réservées aux adhérents, de la plus récente à la plus ancienne', async () => {
+  it('les actualités adhérents, de la plus récente à la plus ancienne', async () => {
     const admin = await loginAdmin();
     await send(admin, '/news', 'POST', { title: 'Ancienne', news_date: '2025-09-06' });
     const created = await send(admin, '/news', 'POST', { title: 'Récente', body: 'Texte', news_date: '2026-11-15' });
@@ -477,5 +477,109 @@ describe('questions fréquentes', () => {
     const admin = await loginAdmin();
     expect((await send(admin, '/faq', 'POST', { question: '', answer: 'x' })).status).toBe(422);
     expect((await api('/api/admin/faq', { method: 'POST' })).status).toBe(401);
+  });
+});
+
+describe('espace adhérents en pages', () => {
+  async function loginMember(): Promise<string> {
+    const login = await api('/api/auth/member/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: env.MEMBER_PASSWORD }),
+    });
+    return (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+  }
+  const titles = async (path: string, Cookie = '') =>
+    (await json<{ title: string }[]>(await api(path, { headers: { Cookie } }))).map((x) => x.title);
+
+  it('planning commun : activités publiques et adhérents, jamais les brouillons', async () => {
+    const admin = await loginAdmin();
+    for (const [title, start_date, visibility] of [
+      ['Fête', '2027-05-30', 'public'],
+      ['Réunion', '2027-01-10', 'members'],
+      ['Brouillon', '2027-02-01', 'draft'],
+    ]) {
+      expect((await send(admin, '/events', 'POST', { title, start_date, category: 'autre', visibility })).status).toBe(201);
+    }
+    const Cookie = await loginMember();
+    expect(await titles('/api/private/member/events', Cookie)).toEqual(['Réunion', 'Fête']);
+    expect(await titles('/api/events')).toEqual(['Fête']);
+    expect((await api('/api/private/member/events')).status).toBe(401);
+  });
+
+  it('actualités : les 3 dernières publiques sur le site, les autres réservées aux adhérents', async () => {
+    const admin = await loginAdmin();
+    for (const [title, news_date, visibility] of [
+      ['P1', '2026-01-01', 'public'],
+      ['P2', '2026-02-01', 'public'],
+      ['P3', '2026-03-01', 'public'],
+      ['P4', '2026-04-01', 'public'],
+      ['Adhérents', '2026-05-01', 'members'],
+      ['Brouillon', '2026-06-01', 'draft'],
+    ]) {
+      expect((await send(admin, '/news', 'POST', { title, news_date, visibility })).status).toBe(201);
+    }
+    expect(await titles('/api/news')).toEqual(['P4', 'P3', 'P2']);
+    expect(await titles('/api/private/member/news', await loginMember())).toEqual(['Adhérents']);
+  });
+
+  it('photo d’actualité : publique seulement si l’actualité est publique', async () => {
+    const admin = await loginAdmin();
+    const { id } = await json<{ id: number }>(await send(admin, '/news', 'POST', { title: 'Repas', news_date: '2026-11-15' }));
+    expect((await upload(admin, `/news/${String(id)}/photos`, 'POST', { alt: 'Le buffet', file: jpegFile(800, 600) })).status).toBe(201);
+    const [photo] = await getDb(env).select().from(memberNewsImages);
+    const url = `/api/news-photos/${String(photo?.id)}`;
+    expect((await api(url)).status).toBe(404); // actualité adhérents par défaut
+    await send(admin, `/news/${String(id)}`, 'PATCH', { visibility: 'public' });
+    const ok = await api(url);
+    expect(ok.status).toBe(200);
+    await ok.arrayBuffer();
+  });
+
+  it('documents et albums de l’espace adhérents : seulement ceux réservés aux adhérents', async () => {
+    await getDb(env)
+      .insert(resources)
+      .values([
+        { title: 'Public', category: 'guides', type: 'pdf', visibility: 'public' },
+        { title: 'Réservé', category: 'guides', type: 'pdf', visibility: 'members' },
+      ]);
+    const admin = await loginAdmin();
+    for (const [title, visibility] of [['Album public', 'public'], ['Album adhérents', 'members']]) {
+      await send(admin, '/albums', 'POST', { title, category: 'rucher', visibility });
+    }
+    const Cookie = await loginMember();
+    expect(await titles('/api/private/member/resources', Cookie)).toEqual(['Réservé']);
+    expect(await titles('/api/private/member/albums', Cookie)).toEqual(['Album adhérents']);
+    expect(await titles('/api/albums')).toEqual(['Album public']);
+  });
+
+  it('photo d’un album adhérents : jamais par /media, seulement avec une session', async () => {
+    const admin = await loginAdmin();
+    const { id: albumId } = await json<{ id: number }>(
+      await send(admin, '/albums', 'POST', { title: 'Réservé', category: 'rucher', visibility: 'members' }),
+    );
+    const added = await upload(admin, `/albums/${String(albumId)}/photos`, 'POST', { file: jpegFile(800, 600), thumbnail: jpegFile(400, 300) });
+    const { id: photoId } = await json<{ id: number }>(added);
+    await send(admin, `/photos/${String(photoId)}`, 'PATCH', { status: 'authorized' });
+    const Cookie = await loginMember();
+    const [album] = await json<{ id: number }[]>(await api('/api/private/member/albums', { headers: { Cookie } }));
+    const { images } = await json<{ images: { src_path: string }[] }>(
+      await api(`/api/private/member/albums/${String(album?.id)}`, { headers: { Cookie } }),
+    );
+    const path = images[0]?.src_path ?? '';
+    expect((await api(path)).status).toBe(404);
+    expect((await api(`/api/private/member${path}`)).status).toBe(401);
+    const asMember = await api(`/api/private/member${path}`, { headers: { Cookie } });
+    expect(asMember.status).toBe(200);
+    await asMember.arrayBuffer();
+    const asAdmin = await api(`/api/admin${path}`, { headers: admin.headers });
+    expect(asAdmin.status).toBe(200);
+    await asAdmin.arrayBuffer();
+
+    // Repassé en public : la photo redevient accessible à tous
+    await send(admin, `/albums/${String(albumId)}`, 'PATCH', { visibility: 'public' });
+    const pub = await api(path);
+    expect(pub.status).toBe(200);
+    await pub.arrayBuffer();
   });
 });
