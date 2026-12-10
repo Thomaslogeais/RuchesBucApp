@@ -46,18 +46,23 @@ export const mockContactService: ContactService = {
  * - 200 { status: "sent" } : envoi confirmé par le serveur → 'sent' ;
  * - 503 (service d'envoi non configuré) ou toute erreur → ApiClientError, jamais un faux succès.
  */
+/** Le serveur attend les noms de champs en snake_case (last_name, first_name) */
+function toApiBody<T extends { lastName: string; firstName: string }>({ lastName, firstName, ...rest }: T) {
+  return { last_name: lastName, first_name: firstName, ...rest };
+}
+
 export const apiContactService: ContactService = {
   async sendContact(values) {
     await apiRequest<{ status: 'sent' }>('/contact', {
       method: 'POST',
-      body: values,
+      body: toApiBody(values),
     });
     return { status: 'sent' };
   },
   async sendMembershipRequest(values) {
     await apiRequest<{ status: 'sent' }>('/contact/membership', {
       method: 'POST',
-      body: values,
+      body: toApiBody(values),
     });
     return { status: 'sent' };
   },
