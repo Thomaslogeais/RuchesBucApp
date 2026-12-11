@@ -11,6 +11,7 @@ export const MEMBER_PAGES = [
   { path: 'actualites', label: 'Actualités' },
   { path: 'ressources', label: 'Ressources' },
   { path: 'galerie', label: 'Galerie' },
+  { path: 'idees', label: 'Boîte à idées' },
 ] as const;
 
 /**

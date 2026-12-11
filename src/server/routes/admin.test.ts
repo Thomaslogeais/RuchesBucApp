@@ -583,3 +583,38 @@ describe('espace adhérents en pages', () => {
     await pub.arrayBuffer();
   });
 });
+
+describe('boîte à idées', () => {
+  type Idea = { id: number; message: string; author: string | null; created_at: string };
+
+  it('un adhérent envoie une idée (CSRF exigé), l’admin la lit et la supprime', async () => {
+    const login = await api('/api/auth/member/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: env.MEMBER_PASSWORD }),
+    });
+    const { csrf_token: csrf } = await json<{ csrf_token: string }>(login);
+    const Cookie = (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const post = (body: unknown, headers: Record<string, string> = { Cookie, 'X-CSRF-Token': csrf }) =>
+      api('/api/private/member/suggestions', {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+    expect((await post({ message: 'Une ruche pédagogique' }, {})).status).toBe(401);
+    expect((await post({ message: 'Une ruche pédagogique' }, { Cookie })).status).toBe(403);
+    expect((await post({ message: '' })).status).toBe(422);
+    expect((await post({ message: '  Une ruche pédagogique  ', author: '' })).status).toBe(201);
+    expect((await post({ message: 'Un atelier bougies', author: 'Camille' })).status).toBe(201);
+
+    const admin = await loginAdmin();
+    const ideas = await json<Idea[]>(await send(admin, '/suggestions', 'GET'));
+    expect(ideas.map(({ message, author }) => ({ message, author }))).toEqual([
+      { message: 'Un atelier bougies', author: 'Camille' },
+      { message: 'Une ruche pédagogique', author: null },
+    ]);
+    expect((await send(admin, `/suggestions/${String(ideas[0]?.id)}`, 'DELETE')).status).toBe(204);
+    expect(await json<Idea[]>(await send(admin, '/suggestions', 'GET'))).toHaveLength(1);
+  });
+});

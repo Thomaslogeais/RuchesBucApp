@@ -100,6 +100,15 @@ export async function listMemberNews(signal?: AbortSignal): Promise<MemberNews[]
   return apiRequest<MemberNews[]>('/private/member/news', { signal });
 }
 
+/** Boîte à idées : `author` vide = idée anonyme. */
+export async function sendSuggestion(input: { message: string; author: string }): Promise<void> {
+  await apiRequest('/private/member/suggestions', {
+    method: 'POST',
+    body: input,
+    headers: csrfTokenInMemory ? { 'X-CSRF-Token': csrfTokenInMemory } : undefined,
+  });
+}
+
 /** Adresse du téléchargement authentifié : le cookie de session est envoyé par le navigateur. */
 export function memberDocumentUrl(filename: string): string {
   return `${API_BASE_URL_FOR_DOWNLOAD}/private/member/documents/${encodeURIComponent(filename)}`;

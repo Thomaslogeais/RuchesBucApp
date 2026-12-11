@@ -71,6 +71,13 @@
       "when": 1796918565785,
       "tag": "0009_news_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797008417809,
+      "tag": "0010_suggestions",
+      "breakpoints": true
     }
   ]
 }

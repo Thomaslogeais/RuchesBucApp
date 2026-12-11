@@ -18,6 +18,7 @@ import {
   memberNewsImages,
   resources,
   siteImages,
+  suggestions,
 } from '../../db/schema';
 import type { DayTime, EventRow, FaqRow, NewsRow } from '../../db/schema';
 import { requireCsrf, requireSession } from '../auth';
@@ -499,6 +500,20 @@ adminRoutes.delete('/faq/:id', async (c) => {
   const id = parseId(c.req.param('id'));
   const deleted = await getDb(c.env).delete(faqItems).where(eq(faqItems.id, id)).returning({ id: faqItems.id });
   if (deleted.length === 0) throw new ApiError(404, 'not_found', 'Question introuvable.');
+  return c.body(null, 204);
+});
+
+// ── Boîte à idées (envoyées depuis l'espace adhérents) ──
+// shortcut: les 200 plus récentes seulement, ajouter une pagination si la liste grandit
+adminRoutes.get('/suggestions', async (c) => {
+  const rows = await getDb(c.env).select().from(suggestions).orderBy(desc(suggestions.createdAt), desc(suggestions.id)).limit(200);
+  return c.json(rows.map((s) => ({ id: s.id, message: s.message, author: s.author, created_at: s.createdAt })));
+});
+
+adminRoutes.delete('/suggestions/:id', async (c) => {
+  const id = parseId(c.req.param('id'));
+  const deleted = await getDb(c.env).delete(suggestions).where(eq(suggestions.id, id)).returning({ id: suggestions.id });
+  if (deleted.length === 0) throw new ApiError(404, 'not_found', 'Idée introuvable.');
   return c.body(null, 204);
 });
 

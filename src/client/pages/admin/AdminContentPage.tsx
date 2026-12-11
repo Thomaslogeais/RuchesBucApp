@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { CalendarDays, CircleHelp, Newspaper, FileText, Images, LayoutTemplate, LogOut } from 'lucide-react';
+import { CalendarDays, CircleHelp, Lightbulb, Newspaper, FileText, Images, LayoutTemplate, LogOut } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import {
   getAdminContent,
@@ -9,10 +9,12 @@ import {
   getAdminNews,
   getAdminSession,
   getAdminSiteImages,
+  getAdminSuggestions,
   logoutAdmin,
   type AdminContent,
   type AdminEvent,
   type AdminNews,
+  type AdminSuggestion,
 } from '@/services/adminService';
 import type { SiteImageDto } from '@/services/siteImageService';
 import type { FaqItem } from '@/services/faqService';
@@ -23,10 +25,11 @@ import { FaqPanel } from '@/features/admin/components/FaqPanel';
 import { GalleryPanel } from '@/features/admin/components/GalleryPanel';
 import { NewsPanel } from '@/features/admin/components/NewsPanel';
 import { SiteImagesPanel } from '@/features/admin/components/SiteImagesPanel';
+import { SuggestionsPanel } from '@/features/admin/components/SuggestionsPanel';
 import type { RunAction } from '@/features/admin/components/adminUi';
 import { cn } from '@/utils/cn';
 
-type Tab = 'events' | 'news' | 'documents' | 'gallery' | 'site' | 'faq';
+type Tab = 'events' | 'news' | 'documents' | 'gallery' | 'site' | 'faq' | 'ideas';
 
 const TABS: { id: Tab; label: string; icon: typeof FileText }[] = [
   { id: 'events', label: 'Activités', icon: CalendarDays },
@@ -35,6 +38,7 @@ const TABS: { id: Tab; label: string; icon: typeof FileText }[] = [
   { id: 'gallery', label: 'Galerie photos', icon: Images },
   { id: 'site', label: 'Images des pages', icon: LayoutTemplate },
   { id: 'faq', label: 'Questions fréquentes', icon: CircleHelp },
+  { id: 'ideas', label: 'Boîte à idées', icon: Lightbulb },
 ];
 
 interface Feedback {
@@ -54,22 +58,25 @@ export function AdminContentPage() {
   const [events, setEvents] = useState<AdminEvent[]>([]);
   const [news, setNews] = useState<AdminNews[]>([]);
   const [faq, setFaq] = useState<FaqItem[]>([]);
+  const [suggestions, setSuggestions] = useState<AdminSuggestion[]>([]);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [tab, setTab] = useState<Tab>('events');
 
   const reload = useCallback(async () => {
-    const [nextContent, nextImages, nextEvents, nextNews, nextFaq] = await Promise.all([
+    const [nextContent, nextImages, nextEvents, nextNews, nextFaq, nextSuggestions] = await Promise.all([
       getAdminContent(),
       getAdminSiteImages(),
       getAdminEvents(),
       getAdminNews(),
       getAdminFaq(),
+      getAdminSuggestions(),
     ]);
     setContent(nextContent);
     setSiteImages(nextImages);
     setEvents(nextEvents);
     setNews(nextNews);
     setFaq(nextFaq);
+    setSuggestions(nextSuggestions);
   }, []);
 
   useEffect(() => {
@@ -186,6 +193,7 @@ export function AdminContentPage() {
             {tab === 'gallery' && <GalleryPanel albums={content.albums} run={run} />}
             {tab === 'site' && <SiteImagesPanel images={siteImages} run={run} />}
             {tab === 'faq' && <FaqPanel faq={faq} run={run} />}
+            {tab === 'ideas' && <SuggestionsPanel suggestions={suggestions} run={run} />}
           </div>
         )}
       </main>

@@ -253,3 +253,16 @@ export const faqItems = sqliteTable('faq_items', {
 });
 
 export type FaqRow = typeof faqItems.$inferSelect;
+
+/** Boîte à idées de l'espace adhérents : lue uniquement depuis l'administration. */
+export const suggestions = sqliteTable(
+  'suggestions',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    message: text('message').notNull(),
+    /** Nom facultatif : vide = idée anonyme */
+    author: text('author'),
+    createdAt: timestamps.createdAt,
+  },
+  (t) => [index('suggestions_created_at_idx').on(t.createdAt)],
+);

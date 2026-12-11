@@ -20,6 +20,7 @@ import { MemberActivitiesPage } from '@/pages/member/MemberActivitiesPage';
 import { MemberNewsPage } from '@/pages/member/MemberNewsPage';
 import { MemberResourcesPage } from '@/pages/member/MemberResourcesPage';
 import { MemberGalleryPage, MEMBER_GALLERY_PATH } from '@/pages/member/MemberGalleryPage';
+import { MemberIdeasPage } from '@/pages/member/MemberIdeasPage';
 import { memberGalleryService } from '@/services/galleryService';
 import { MentionsLegalesPage } from '@/pages/MentionsLegalesPage';
 import { PolitiqueConfidentialitePage } from '@/pages/PolitiqueConfidentialitePage';
@@ -59,6 +60,7 @@ const router = createBrowserRouter([
           { path: 'actualites', element: <MemberNewsPage /> },
           { path: 'ressources', element: <MemberResourcesPage /> },
           { path: 'galerie', element: <MemberGalleryPage /> },
+          { path: 'idees', element: <MemberIdeasPage /> },
           {
             path: 'galerie/:albumId',
             element: <GalleryAlbumPage service={memberGalleryService} backPath={MEMBER_GALLERY_PATH} />,

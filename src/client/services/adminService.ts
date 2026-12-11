@@ -330,6 +330,21 @@ export async function deleteEvent(id: number): Promise<void> {
 
 // ─── Questions fréquentes (page « Nous rejoindre ») ─────────────────────────
 
+export interface AdminSuggestion {
+  id: number;
+  message: string;
+  author: string | null;
+  created_at: string;
+}
+
+export async function getAdminSuggestions(): Promise<AdminSuggestion[]> {
+  return apiRequest<AdminSuggestion[]>('/admin/suggestions');
+}
+
+export async function deleteSuggestion(id: number): Promise<void> {
+  await apiRequest(`/admin/suggestions/${String(id)}`, { method: 'DELETE', headers: { 'X-CSRF-Token': requireCsrf() } });
+}
+
 export type AdminFaqInput = Omit<FaqItem, 'id'>;
 
 export async function getAdminFaq(): Promise<FaqItem[]> {

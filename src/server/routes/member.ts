@@ -1,18 +1,21 @@
 import { Hono } from 'hono';
+import { z } from 'zod';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
-import { memberNews, memberNewsImages, resources } from '../../db/schema';
+import { memberNews, memberNewsImages, resources, suggestions } from '../../db/schema';
 import { serveGalleryPhoto } from './media';
 import { getAlbum, listAlbums, listEvents, listNews } from './public';
-import { requireSession } from '../auth';
+import { requireCsrf, requireSession } from '../auth';
+import { enforceRateLimit } from '../rateLimit';
 import type { ActiveSession } from '../auth';
 import { getDb } from '../db';
-import { ApiError, parseId } from '../errors';
+import { ApiError, parseId, parseOrThrow } from '../errors';
 import { privateKey } from '../storage';
 
 /** Espace adhérents (/api/private/...) : session adhérent obligatoire, réponses jamais mises en cache. */
 export const memberRoutes = new Hono<{ Bindings: Env; Variables: { session: ActiveSession } }>();
 
 memberRoutes.use('*', requireSession('member'));
+memberRoutes.use('*', requireCsrf);
 memberRoutes.use('*', async (c, next) => {
   await next();
   c.header('Cache-Control', 'private, no-store, max-age=0');
@@ -71,6 +74,23 @@ memberRoutes.get('/member/news-photos/:id', async (c) => {
   const object = photo && (await c.env.FILES.get(privateKey(photo.fileName)));
   if (!object) throw new ApiError(404, 'not_found', 'Photo introuvable.');
   return new Response(object.body, { headers: { 'Content-Type': 'image/jpeg' } });
+});
+
+const suggestionSchema = z
+  .object({
+    message: z.string().trim().min(3).max(2000),
+    author: z.string().trim().max(100).nullish().transform((value) => value || null),
+  })
+  .strict();
+
+/** Boîte à idées : une idée, signée ou anonyme, lisible seulement par l'administration. */
+memberRoutes.post('/member/suggestions', async (c) => {
+  await enforceRateLimit(c, 'suggestion', 5, 60);
+  const body: unknown = await c.req.json().catch(() => {
+    throw new ApiError(422, 'validation_error', 'Corps de requête JSON attendu.');
+  });
+  await getDb(c.env).insert(suggestions).values(parseOrThrow(suggestionSchema, body));
+  return c.body(null, 201);
 });
 
 /** Vignette d'un document, avec les mêmes droits que le document lui-même. */

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from '@/App';
 
 // Le routeur lit l'adresse à son chargement : elle est fixée avant l'import de App
@@ -11,7 +11,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('espace adhérents en 4 pages : planning commun en premier, puis actualités, ressources et galerie', async () => {
+it('espace adhérents : planning commun en premier, puis actualités, ressources, galerie et boîte à idées', async () => {
   // Absents de jsdom, présents dans tous les navigateurs
   vi.stubGlobal('scrollTo', vi.fn());
   vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })));
@@ -46,7 +46,9 @@ it('espace adhérents en 4 pages : planning commun en premier, puis actualités,
   expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument();
   expect(screen.getByRole('contentinfo')).toBeInTheDocument();
   const menu = within(screen.getByRole('navigation', { name: 'Pages de l’espace adhérents' }));
-  expect(menu.getByRole('link', { name: 'Activités' })).toHaveAttribute('aria-current', 'page');
+  await waitFor(() => {
+    expect(menu.getByRole('link', { name: 'Activités' })).toHaveAttribute('aria-current', 'page');
+  });
   expect((await screen.findAllByText('Réunion du bureau')).length).toBeGreaterThan(0);
   expect(screen.getAllByText('Fête de l’Abeille').length).toBeGreaterThan(0);
   expect(screen.getAllByText('Adhérents').length).toBeGreaterThan(0);
@@ -67,4 +69,16 @@ it('espace adhérents en 4 pages : planning commun en premier, puis actualités,
   const album = await screen.findByRole('link', { name: /Assemblée générale/ });
   expect(album).toHaveAttribute('href', '/adherents/espace/galerie/5');
   expect(album.querySelector('img')).toHaveAttribute('src', '/api/private/member/media/gallery/abc.jpg');
+
+  // Boîte à idées : envoi avec le jeton CSRF reçu à la vérification de session
+  fireEvent.click(menu.getByRole('link', { name: 'Boîte à idées' }));
+  fireEvent.change(await screen.findByLabelText('Votre idée'), { target: { value: 'Un atelier bougies' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Envoyer mon idée' }));
+  expect(await screen.findByText('Merci ! Votre idée a bien été transmise.')).toBeInTheDocument();
+  expect(fetch).toHaveBeenCalledWith(
+    '/api/private/member/suggestions',
+    expect.objectContaining({ method: 'POST', body: JSON.stringify({ message: 'Un atelier bougies', author: '' }) }),
+  );
+  const [, init] = vi.mocked(fetch).mock.calls.find(([url]) => url === '/api/private/member/suggestions') ?? [];
+  expect(new Headers(init?.headers).get('X-CSRF-Token')).toBe('x');
 });

@@ -13,8 +13,8 @@ async function hashKey(value: string): Promise<string> {
  * Autorise au plus `limit` requêtes par fenêtre de `windowSeconds` pour une même adresse IP
  * (stockée sous forme d'empreinte, jamais en clair). Au-delà : 429.
  */
-export async function enforceRateLimit(
-  c: Context<{ Bindings: Env }>,
+export async function enforceRateLimit<E extends { Bindings: Env }>(
+  c: Context<E>,
   scope: string,
   limit: number,
   windowSeconds: number,
