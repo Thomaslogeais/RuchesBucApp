@@ -90,7 +90,7 @@ memberRoutes.post('/member/suggestions', async (c) => {
     throw new ApiError(422, 'validation_error', 'Corps de requête JSON attendu.');
   });
   await getDb(c.env).insert(suggestions).values(parseOrThrow(suggestionSchema, body));
-  return c.body(null, 201);
+  return c.body(null, 204);
 });
 
 /** Vignette d'un document, avec les mêmes droits que le document lui-même. */

@@ -37,7 +37,14 @@ it('espace adhérents : planning commun en premier, puis actualités, ressources
   };
   vi.stubGlobal(
     'fetch',
-    vi.fn((url: string) => Promise.resolve(new Response(JSON.stringify(routes[url] ?? [])))),
+    vi.fn((url: string) =>
+      Promise.resolve(
+        // Comme le vrai serveur : l'envoi d'une idée répond 204, sans corps
+        url === '/api/private/member/suggestions'
+          ? new Response(null, { status: 204 })
+          : new Response(JSON.stringify(routes[url] ?? [])),
+      ),
+    ),
   );
   render(<App />);
 

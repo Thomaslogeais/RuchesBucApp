@@ -605,8 +605,8 @@ describe('boîte à idées', () => {
     expect((await post({ message: 'Une ruche pédagogique' }, {})).status).toBe(401);
     expect((await post({ message: 'Une ruche pédagogique' }, { Cookie })).status).toBe(403);
     expect((await post({ message: '' })).status).toBe(422);
-    expect((await post({ message: '  Une ruche pédagogique  ', author: '' })).status).toBe(201);
-    expect((await post({ message: 'Un atelier bougies', author: 'Camille' })).status).toBe(201);
+    expect((await post({ message: '  Une ruche pédagogique  ', author: '' })).status).toBe(204);
+    expect((await post({ message: 'Un atelier bougies', author: 'Camille' })).status).toBe(204);
 
     const admin = await loginAdmin();
     const ideas = await json<Idea[]>(await send(admin, '/suggestions', 'GET'));
